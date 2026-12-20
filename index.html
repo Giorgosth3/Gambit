@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gambit chess academy</title>
+<meta name="claude:search" content="An interactive chess training app with five levels named after the pieces, from Pawn (foundations) to King (masterclass). Learners step through lessons on a board move by move, read why each move is played, and solve 'your move' puzzles by tapping pieces. Covers piece movement, opening principles, tactics, a full opening repertoire, classic endgames and famous grandmaster games. Like a chess course or tutorial with a puzzle trainer.">
+<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#141414">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Gambit">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%E2%99%9A%E2%99%9B%E2%99%9C%E2%99%9D%E2%99%9E%E2%99%9F&display=block">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#141414,#f2f0ec);--mute:light-dark(#5d5d5d,#a9a6a0);--line:light-dark(#e6e3de,#2b2b2b);--panel:light-dark(#f4f2ee,#1b1b1b);--acc:#c1272d;--acc-ink:#fff;--lt:#ecdcc0;--dk:#9a6a45;--ok:#2f7d4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.g{font-family:"Noto Sans Symbols 2","Segoe UI Symbol",serif;font-variant-emoji:text}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.logo{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;font:800 20px Archivo,sans-serif}
+.logo .mark{width:34px;height:34px;flex:none}
+nav{margin-left:auto;display:flex;gap:4px}
+nav button{background:none;border:0;padding:10px 12px;min-height:44px;border-radius:8px;font-weight:600;color:var(--mute)}
+nav button[aria-current=true]{color:var(--ink);background:var(--panel)}
+</style>
+<header><div class="wrap">
+  <button class="logo" id="home-btn" aria-label="Home"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="lgc"><rect width="100" height="100" rx="22"/></clipPath></defs><g clip-path="url(#lgc)"><rect width="100" height="100" fill="#141414"/><polygon points="0,100 100,0 100,100" fill="#c1272d"/></g><text x="52" y="76" text-anchor="middle" font-family="Noto Sans Symbols 2,Segoe UI Symbol,serif" font-size="70" fill="#fbf8f2">♞&#xFE0E;</text></svg>Gambit</button>
+  <nav><button id="nav-levels">Levels</button><button id="nav-puzzles">Puzzles</button></nav>
+</div></header>
+
+<style>
+.board{position:relative;container-type:inline-size;width:100%;aspect-ratio:1;border-radius:6px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sqs{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%}
+.sq{position:relative;display:grid;place-items:center;background:var(--lt);border:0;padding:0;cursor:default}
+.sq.d{background:var(--dk)}
+.sq.hl::after{content:"";position:absolute;inset:0;background:rgba(193,39,45,.32)}
+.sq.lm::after{content:"";position:absolute;inset:0;background:rgba(235,200,60,.45)}
+.sq.sel::after{content:"";position:absolute;inset:0;background:rgba(47,125,79,.55)}
+.sq.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-4%)}75%{transform:translateX(4%)}}
+.sq .c{position:absolute;font:600 2.3cqw Inter,sans-serif;opacity:.75;pointer-events:none}
+.sq .r{left:3%;top:2%}.sq .f{right:4%;bottom:1%}
+.sq.d .c{color:var(--lt)}.sq:not(.d) .c{color:var(--dk)}
+.pc{position:relative;z-index:1;font-size:10.4cqw;line-height:1;pointer-events:none;font-family:"Noto Sans Symbols 2","Segoe UI Symbol",serif}
+.pc.w{color:#fbf8f2;-webkit-text-stroke:.28cqw #1b1b1b;paint-order:stroke fill;filter:drop-shadow(0 .3cqw .2cqw rgba(0,0,0,.35))}
+.pc.b{color:#1a1a1a;-webkit-text-stroke:.12cqw #000;filter:drop-shadow(0 .3cqw .25cqw rgba(0,0,0,.3))}
+.board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.board.input .sq{cursor:pointer}
+</style>
+
+<!-- HOME -->
+<style>
+.hero{background:#141414;color:#f2f0ec}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;padding-top:48px;padding-bottom:48px}
+.hero h1{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:-.01em}
+.hero p{color:#c8c4bc;max-width:52ch;font-size:17px;margin:18px 0 26px}
+.hero .cap{font-size:13px;color:#9b978f;margin-top:10px}
+.cta{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--acc);color:var(--acc-ink);font-weight:700}
+.ghost{background:transparent;border:1.5px solid currentColor;color:inherit}
+.hero .btns{display:flex;flex-wrap:wrap;gap:10px}
+.stats{display:flex;gap:28px;margin-top:30px;flex-wrap:wrap}
+.stats b{display:block;font:800 30px Archivo,sans-serif;color:#fff}
+.stats span{font-size:13px;color:#9b978f}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:28px}.hero .hb{order:-1;max-width:420px;width:100%;margin:0 auto}}
+.ladder{padding:44px 0 60px}
+.ladder h2{font-size:clamp(28px,4vw,40px);margin-bottom:8px}
+.ladder .lead{color:var(--mute);margin:0 0 24px}
+.lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
+.lv{text-align:left;display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:14px;border:1px solid var(--line);background:var(--panel);transition:transform .15s,border-color .15s}
+.lv:hover{transform:translateY(-3px);border-color:var(--acc)}
+.lv .top{display:flex;align-items:center;justify-content:space-between}
+.lv .g{font-size:54px;line-height:1}
+.lv .n{font:800 13px Inter;color:var(--mute)}
+.lv h3{font-size:26px}
+.lv .t{font-weight:600;color:var(--acc)}
+.lv .who{font-size:13px;color:var(--mute)}
+.lv p{margin:4px 0 0;font-size:14.5px}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:auto}
+.bar i{display:block;height:100%;background:var(--acc);width:0}
+.lv .pg{font-size:12.5px;color:var(--mute)}
+</style>
+<main id="v-home">
+  <section class="hero"><div class="wrap">
+    <div>
+      <h1>Learn chess one move at a time — and know why.</h1>
+      <p>Five levels, named after the pieces you'll master on the way. Every lesson is played on a live board with the reason behind each move, and the critical moments are yours to find.</p>
+      <div class="btns"><button class="cta" id="start-btn">Start with Pawn</button><button class="cta ghost" id="cont-btn">Continue</button></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="hb"><div class="board" id="hero-board"></div><div class="cap">Final position of Morphy's Opera Game, 1858: Rd8 is mate. You'll play it in the King level.</div></div>
+  </div></section>
+  <section class="ladder"><div class="wrap">
+    <h2>Choose your level</h2>
+    <p class="lead">Each piece is a stage. Start where you feel comfortable — everything stays unlocked.</p>
+    <div class="lvs" id="lvs"></div>
+  </div></section>
+</main>
+
+<!-- LEVEL -->
+<style>
+#v-level .band{background:#141414;color:#f2f0ec;padding:32px 0}
+#v-level .band .wrap{display:flex;gap:22px;align-items:center}
+#v-level .band .g{font-size:clamp(70px,12vw,110px);line-height:.9;color:#fff}
+#v-level .band h2{font-size:clamp(32px,5vw,48px)}
+#v-level .band .t{color:#ff6b6f;font-weight:700;margin-bottom:6px}
+#v-level .band p{color:#c8c4bc;margin:10px 0 0;max-width:60ch}
+.back{background:none;border:0;padding:10px 0;min-height:44px;color:var(--mute);font-weight:600}
+.lessons{display:grid;gap:10px;padding:8px 0 60px}
+.les{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.les:hover{border-color:var(--acc)}
+.les .num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font:800 17px Archivo;border:1.5px solid var(--line)}
+.les.done .num{background:var(--ok);border-color:var(--ok);color:#fff}
+.les h3{font-size:19px}
+.les .s{font-size:14px;color:var(--mute)}
+.les .m{font-size:13px;color:var(--mute);white-space:nowrap}
+</style>
+<main id="v-level" hidden>
+  <div class="band"><div class="wrap"><div class="g" id="lv-g"></div><div><div class="t" id="lv-t"></div><h2 id="lv-h"></h2><p id="lv-p"></p></div></div></div>
+  <div class="wrap"><button class="back" id="lv-back">← All levels</button><div class="lessons" id="lv-list"></div></div>
+</main>
+
+<!-- LESSON -->
+<style>
+#v-lesson .wrap{padding-top:18px;padding-bottom:50px}
+.crumb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.crumb button{background:none;border:0;padding:8px 0;min-height:40px;color:var(--mute);font-weight:600}
+.play{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:28px;align-items:start;margin-top:8px}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr);gap:16px}.play .bw{max-width:560px;margin:0 auto;width:100%}}
+.ctl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.ctl button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:18px;font-weight:700}
+.ctl button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl button:disabled{opacity:.35;cursor:default}
+.pn h2{font-size:clamp(24px,3.2vw,34px)}
+.pn .sub{color:var(--mute);font-size:14px;margin:6px 0 14px}
+.prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin-bottom:14px}
+.prog .bar{flex:1;margin:0}
+.card{border-radius:14px;background:var(--panel);padding:20px;border-left:5px solid var(--ink);min-height:150px}
+.card.quiz{border-left-color:var(--acc)}
+.card.good{border-left-color:var(--ok)}
+.card .mv{font:800 30px Archivo,sans-serif;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card .mv small{font:600 13px Inter;color:var(--mute)}
+.card .tt{font:800 22px Archivo,sans-serif}
+.card p{margin:10px 0 0;font-size:16.5px}
+.card .tag{display:inline-block;font:700 12.5px Inter;color:#fff;background:var(--acc);border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.card.good .tag{background:var(--ok)}
+.qa{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.qa button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.fb{margin-top:10px;font-weight:600;min-height:1.5em}
+.fb.no{color:var(--acc)}
+.moves{display:flex;flex-wrap:wrap;gap:4px;margin-top:16px;max-height:170px;overflow:auto;padding:2px}
+.moves button{border:0;background:none;padding:5px 7px;border-radius:6px;font:500 14px Inter;color:var(--mute);min-height:32px}
+.moves button.cur{background:var(--ink);color:var(--bg)}
+.moves button.qz{color:var(--acc);font-weight:700}
+.moves .no{font-size:13px;color:var(--mute);padding:5px 0 5px 4px;opacity:.7}
+.take{margin-top:16px;border-radius:14px;padding:20px;background:#141414;color:#f2f0ec}
+.take h3{font-size:20px;margin-bottom:6px}
+.take ul{margin:8px 0 14px;padding-left:20px}
+.take li{margin:6px 0}
+</style>
+<main id="v-lesson" hidden>
+  <div class="wrap">
+    <div class="crumb"><button id="ls-lv"></button><span>›</span><span id="ls-crumb"></span></div>
+    <div class="play">
+      <div class="bw"><div class="board" id="ls-board"></div>
+        <div class="ctl"><button id="b-first" aria-label="First">⏮</button><button id="b-prev" aria-label="Previous">◀</button><button id="b-next" class="pri" aria-label="Next">▶</button><button id="b-last" aria-label="Last">⏭</button><button id="b-flip" aria-label="Flip board">⇅</button></div>
+      </div>
+      <div class="pn">
+        <h2 id="ls-h"></h2><div class="sub" id="ls-sub"></div>
+        <div class="prog"><span id="ls-count"></span><div class="bar"><i id="ls-bar"></i></div></div>
+        <div class="card" id="ls-card"></div>
+        <div class="moves" id="ls-moves"></div>
+        <div class="take" id="ls-take" hidden></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- PUZZLES -->
+<style>
+#v-puz .wrap{padding-top:24px;padding-bottom:50px}
+#v-puz h2{font-size:clamp(28px,4vw,40px)}
+#v-puz .lead{color:var(--mute);margin:8px 0 14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.score{font:800 15px Inter;color:var(--mute)}
+</style>
+<main id="v-puz" hidden>
+  <div class="wrap">
+    <h2>Your move</h2>
+    <p class="lead">Every critical moment from the course, as a puzzle. Tap a piece, then its destination.</p>
+    <div class="chips" id="pz-chips"></div>
+    <div class="play">
+      <div class="bw"><div class="board" id="pz-board"></div></div>
+      <div class="pn">
+        <div class="prog"><span id="pz-count"></span><div class="bar"><i id="pz-bar"></i></div></div>
+        <div class="card quiz" id="pz-card"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+{
+const GL={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+const FILES="abcdefgh";
+let D=null;
+const S={view:"home",lv:null,les:null,idx:0,flip:false,quiz:null,pzLv:"all",pzI:0};
+let store={done:{},solved:{}};
+try{store=Object.assign(store,JSON.parse(localStorage.getItem("sf64.v1")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("sf64.v1",JSON.stringify(store))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const vs=t=>t+"\uFE0E";
+
+function parse(fen){
+  const rows=fen.split(" ")[0].split("/"),m={};
+  rows.forEach((r,i)=>{let f=0;for(const ch of r){if(/\d/.test(ch))f+=+ch;else{m[FILES[f]+(8-i)]=ch;f++}}});
+  return {m,turn:fen.split(" ")[1]};
+}
+function center(sq,fl){const f=FILES.indexOf(sq[0]),r=+sq[1];return fl?[7-f+.5,r-1+.5]:[f+.5,8-r+.5]}
+function draw(el,fen,o={}){
+  const {m}=parse(fen),fl=!!o.flip,hl=new Set(o.hl||[]),lm=new Set(o.last||[]);
+  let h='<div class="sqs">';
+  for(let i=0;i<64;i++){
+    const row=Math.floor(i/8),col=i%8;
+    const f=fl?7-col:col,r=fl?row+1:8-row,sq=FILES[f]+r,dark=(f+r)%2===0;
+    const p=m[sq];let cls="sq"+(dark?" d":"")+(lm.has(sq)?" lm":"")+(hl.has(sq)?" hl":"")+(o.sel===sq?" sel":"");
+    h+=`<button class="${cls}" data-sq="${sq}" aria-label="${sq}${p?" "+p:""}" tabindex="${o.input?0:-1}">`;
+    if(col===0)h+=`<span class="c r">${r}</span>`;
+    if(row===7)h+=`<span class="c f">${FILES[f]}</span>`;
+    if(p)h+=`<span class="pc ${p===p.toUpperCase()?"w":"b"}">${vs(GL[p.toLowerCase()])}</span>`;
+    h+="</button>";
+  }
+  h+="</div>";
+  const ar=o.arrows||[];
+  if(ar.length){
+    h+='<svg viewBox="0 0 8 8"><defs><marker id="ah'+el.id+'" markerWidth="3" markerHeight="3" refX="1.6" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3z" fill="rgba(193,39,45,.85)"/></marker></defs>';
+    for(const a of ar){const[x1,y1]=center(a.slice(0,2),fl),[x2,y2]=center(a.slice(2,4),fl);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),k=(L-.38)/L;
+      h+=`<line x1="${x1}" y1="${y1}" x2="${x1+dx*k}" y2="${y1+dy*k}" stroke="rgba(193,39,45,.8)" stroke-width=".16" stroke-linecap="round" marker-end="url(#ah${el.id})"/>`}
+    h+="</svg>";
+  }
+  el.innerHTML=h;el.classList.toggle("input",!!o.input);
+}
+
+/* ---------- views ---------- */
+function show(v){
+  S.view=v;
+  for(const id of["home","level","lesson","puz"])$("v-"+id).hidden=id!==v;
+  $("nav-levels").setAttribute("aria-current",v==="home"||v==="level"||v==="lesson");
+  $("nav-puzzles").setAttribute("aria-current",v==="puz");
+  snap();
+}
+const lvOf=id=>D.levels.find(l=>l.id===id);
+const lesOf=(lv,id)=>lv.lessons.find(l=>l.id===id);
+const lvDone=lv=>lv.lessons.filter(l=>store.done[l.id]).length;
+
+function renderHome(){
+  const tot=D.levels.reduce((a,l)=>a+l.lessons.length,0),done=D.levels.reduce((a,l)=>a+lvDone(l),0);
+  const solved=Object.keys(store.solved).length;
+  $("stats").innerHTML=[[D.levels.length,"levels"],[tot,"lessons"],[D.puzzles.length,"puzzles"],[done+"/"+tot,"completed"]].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("");
+  $("lvs").innerHTML=D.levels.map((l,i)=>{const d=lvDone(l),n=l.lessons.length;
+    return `<button class="lv" data-lv="${l.id}"><div class="top"><span class="g">${vs(GL[l.glyph])}</span><span class="n">Level ${i+1}</span></div><h3>${esc(l.name)}</h3><div class="t">${esc(l.tag)}</div><div class="who">${esc(l.who)}</div><p>${esc(l.blurb)}</p><div class="pg">${d} of ${n} lessons</div><div class="bar"><i style="width:${d/n*100}%"></i></div></button>`}).join("");
+  const nx=nextLesson();$("cont-btn").hidden=!nx||nx.les.id==="p1"&&!store.done.p1;
+  show("home");
+}
+function nextLesson(){for(const lv of D.levels)for(const l of lv.lessons)if(!store.done[l.id])return{lv,les:l};return null}
+
+function openLevel(id){
+  const lv=lvOf(id);S.lv=id;
+  $("lv-g").textContent=vs(GL[lv.glyph]);$("lv-g").className="g";
+  $("lv-t").textContent=`Level ${D.levels.indexOf(lv)+1} · ${lv.tag}`;
+  $("lv-h").textContent=lv.name;$("lv-p").textContent=lv.blurb+" For: "+lv.who.toLowerCase()+".";
+  $("lv-list").innerHTML=lv.lessons.map((l,i)=>{const mv=l.steps.filter(s=>s.t==="m").length,q=l.steps.filter(s=>s.quiz).length;
+    return `<button class="les${store.done[l.id]?" done":""}" data-les="${l.id}"><span class="num">${store.done[l.id]?"✓":i+1}</span><span><h3>${esc(l.title)}</h3><span class="s">${esc(l.sub)}</span></span><span class="m">${mv} moves${q?" · "+q+" to find":""}</span></button>`}).join("");
+  show("level");scrollTo(0,0);
+}
+
+/* ---------- lesson player ---------- */
+const cur=()=>lesOf(lvOf(S.lv),S.les);
+function openLesson(lv,les,idx=0){
+  S.lv=lv;S.les=les;S.idx=idx;S.quiz=null;S.flip=cur().orient==="b";
+  const L=cur(),LV=lvOf(lv);
+  $("ls-lv").textContent=LV.name+" · "+LV.tag;
+  $("ls-crumb").textContent=L.title;
+  $("ls-h").textContent=L.title;$("ls-sub").textContent=L.sub;
+  show("lesson");renderLesson();scrollTo(0,0);
+}
+function posAt(L,i){return i===0?L.start:L.steps[i-1].fen}
+function renderLesson(){
+  const L=cur(),n=L.steps.length,i=S.idx,st=i?L.steps[i-1]:null,q=S.quiz;
+  const fen=q?posAt(L,i):(st?st.fen:L.start);
+  const o={flip:S.flip};
+  if(q){o.input=true;o.sel=q.sel;o.last=st&&st.t==="m"?[st.from,st.to]:[];if(q.hint)o.hl=[L.steps[i].from]}
+  else if(st&&st.t==="n"){o.hl=st.hl;o.arrows=st.arrows}
+  else if(st){o.last=[st.from,st.to];o.arrows=st.arrows}
+  draw($("ls-board"),fen,o);
+  $("ls-count").textContent=`Step ${i} of ${n}`;$("ls-bar").style.width=(i/n*100)+"%";
+  const c=$("ls-card");
+  if(q){const nx=L.steps[i];const side=nx.w?"White":"Black";
+    c.className="card quiz";
+    c.innerHTML=`<span class="tag">Your move · ${side} to play</span><div class="tt">${esc(nx.quiz)}</div><p>Tap the piece you want to move, then the square to move it to.</p><div class="fb${q.msg?" no":""}">${esc(q.msg||"")}</div><div class="qa"><button id="q-hint">Hint</button><button id="q-show">Show the move</button></div>`;
+  }else if(!st){c.className="card";c.innerHTML=`<div class="tt">Before we start</div><p>${esc(L.intro)}</p><p style="color:var(--mute);font-size:14px">Press ▶ to step through. Red moments in the move list are yours to find.</p>`}
+  else if(st.t==="n"){c.className="card";c.innerHTML=`${st.title?`<div class="tt">${esc(st.title)}</div>`:""}<p>${esc(st.text)}</p>`}
+  else{const solved=st.quiz&&store.solved[L.id+":"+(i-1)];
+    c.className="card"+(st.quiz?" good":"");
+    c.innerHTML=`${st.quiz?`<span class="tag">${solved==="r"?"Answer":"Found it"}</span>`:""}<div class="mv">${st.num}${st.w?".":"…"} ${esc(st.san)}<small>${st.w?"White":"Black"}</small></div><p>${esc(st.why)}</p>`}
+  // moves list
+  let mh="";L.steps.forEach((s,k)=>{if(s.t==="n"){mh+=`<button data-k="${k+1}" class="${k+1===i?"cur":""}">●</button>`;return}
+    const label=(s.w||k===0||L.steps[k-1].t==="n"?`<span class="no">${s.num}${s.w?".":"…"}</span>`:"");
+    const hide=s.quiz&&k>=i&&!store.solved[L.id+":"+k];
+    mh+=label+`<button data-k="${k+1}" class="${k+1===i?"cur":""}${s.quiz?" qz":""}">${hide?"?":esc(s.san)}</button>`});
+  $("ls-moves").innerHTML=mh;
+  const mv=$("ls-moves"),cm=mv.querySelector(".cur");if(cm)mv.scrollTop=Math.max(0,cm.offsetTop-mv.offsetTop-60);
+  $("b-first").disabled=$("b-prev").disabled=i===0&&!q;
+  $("b-last").disabled=i===n;$("b-next").disabled=i===n;
+  const tk=$("ls-take");
+  if(i===n){store.done[L.id]=true;save();
+    const nx=nextAfter();tk.hidden=false;
+    tk.innerHTML=`<h3>Key takeaways</h3><ul>${L.take.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>${nx?`<button class="cta" id="next-les">Next: ${esc(nx.les.title)} →</button>`:`<button class="cta" id="next-les">Back to levels</button>`}`;
+  }else tk.hidden=true;
+  snap();
+}
+function nextAfter(){const all=D.levels.flatMap(lv=>lv.lessons.map(l=>({lv,les:l})));const k=all.findIndex(x=>x.les.id===S.les);return all[k+1]||null}
+function go(i,fromNext){
+  const L=cur();i=Math.max(0,Math.min(L.steps.length,i));
+  if(fromNext&&i===S.idx+1&&L.steps[S.idx].quiz&&!store.solved[L.id+":"+S.idx]&&!S.quiz){S.quiz={sel:null,msg:"",tries:0};renderLesson();return}
+  S.quiz=null;S.idx=i;renderLesson();
+}
+function tapQuiz(sq,ctx){
+  const q=ctx.q,ans=ctx.ans,{m,turn}=parse(ctx.fen),p=m[sq];
+  const own=p&&((p===p.toUpperCase())===(turn==="w"));
+  if(!q.sel){if(own){q.sel=sq;q.msg=""}else{q.msg=p?"That's not your piece — pick one of yours.":"Pick a piece first."}ctx.redraw();return}
+  if(sq===q.sel){q.sel=null;ctx.redraw();return}
+  if(own&&!(q.sel+sq===ans.from+ans.to)){q.sel=sq;ctx.redraw();return}
+  const mv=q.sel+sq;
+  if(mv===ans.from+ans.to||(ans.alts||[]).includes(mv)){ctx.ok(q.tries?"y":"y")}
+  else{q.tries++;q.msg=q.tries>=2?"Not that one. Try the hint.":"Not quite — look again.";q.sel=null;ctx.redraw();
+    const b=ctx.el.querySelector(`[data-sq="${sq}"]`);}
+}
+
+/* ---------- puzzles ---------- */
+function pzList(){return D.puzzles.filter(p=>S.pzLv==="all"||p.lv===S.pzLv)}
+function openPuz(){
+  $("pz-chips").innerHTML=[["all","All"],...D.levels.map(l=>[l.id,l.name])].map(([k,t])=>`<button data-pl="${k}" aria-pressed="${S.pzLv===k}">${esc(t)}</button>`).join("");
+  show("puz");renderPuz();scrollTo(0,0);
+}
+function renderPuz(){
+  const list=pzList();if(S.pzI>=list.length)S.pzI=0;const p=list[S.pzI];
+  if(!S.pq)S.pq={sel:null,msg:"",tries:0,done:false};const q=S.pq;
+  const flip=p.fen.split(" ")[1]==="b";
+  const solvedN=list.filter(isSolved).length;
+  $("pz-count").textContent=`Puzzle ${S.pzI+1} of ${list.length} · ${solvedN} solved`;$("pz-bar").style.width=((S.pzI+1)/list.length*100)+"%";
+  const lv=lvOf(p.lv);
+  if(q.done){
+    const b=parse(p.fen);// show result position
+    draw($("pz-board"),q.after,{flip,last:[p.from,p.to]});
+    $("pz-card").className="card good";
+    $("pz-card").innerHTML=`<span class="tag">${q.done==="r"?"Answer":"Correct"}</span><div class="mv">${esc(p.san)}<small>${esc(lv.name)} · ${esc(p.title)}</small></div><p>${esc(p.why)}</p><div class="qa"><button id="pz-next" class="cta">Next puzzle →</button><button id="pz-les">Open the lesson</button></div>`;
+  }else{
+    draw($("pz-board"),p.fen,{flip,input:true,sel:q.sel,hl:q.hint?[p.from]:[]});
+    $("pz-card").className="card quiz";
+    $("pz-card").innerHTML=`<span class="tag">${flip?"Black":"White"} to play</span><div class="tt">${esc(p.prompt)}</div><p style="color:var(--mute);font-size:14px">From: ${esc(lv.name)} · ${esc(p.title)}</p><div class="fb${q.msg?" no":""}">${esc(q.msg)}</div><div class="qa"><button id="pz-hint">Hint</button><button id="pz-show">Show the move</button><button id="pz-skip">Skip</button></div>`;
+  }
+  snap();
+}
+function isSolved(p){const L=lesOf(lvOf(p.lv),p.les);const k=L.steps.findIndex(s=>s.quiz&&s.san===p.san&&s.from===p.from);return !!store.solved[L.id+":"+k]}
+function markPz(p,how){const L=lesOf(lvOf(p.lv),p.les);const k=L.steps.findIndex(s=>s.quiz&&s.san===p.san&&s.from===p.from);if(!store.solved[L.id+":"+k]||how==="y")store.solved[L.id+":"+k]=how;save()}
+function afterFen(p){const L=lesOf(lvOf(p.lv),p.les);return L.steps.find(s=>s.quiz&&s.san===p.san&&s.from===p.from).fen}
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.lv){openLevel(t.dataset.lv);return}
+  if(t.dataset.les){openLesson(S.lv,t.dataset.les);return}
+  if(t.dataset.k){go(+t.dataset.k);return}
+  if(t.dataset.pl){S.pzLv=t.dataset.pl;S.pzI=0;S.pq=null;openPuz();return}
+  if(t.dataset.sq){
+    const sq=t.dataset.sq;
+    if(S.view==="lesson"&&S.quiz){const L=cur(),nx=L.steps[S.idx];
+      tapQuiz(sq,{q:S.quiz,ans:nx,fen:posAt(L,S.idx),el:$("ls-board"),redraw:renderLesson,ok:()=>{store.solved[L.id+":"+S.idx]="y";save();S.quiz=null;S.idx++;renderLesson()}})}
+    else if(S.view==="puz"&&S.pq&&!S.pq.done){const p=pzList()[S.pzI];
+      tapQuiz(sq,{q:S.pq,ans:p,fen:p.fen,el:$("pz-board"),redraw:renderPuz,ok:()=>{markPz(p,"y");S.pq.done="y";S.pq.after=afterFen(p);renderPuz()}})}
+    return}
+  switch(t.id){
+    case"home-btn":case"nav-levels":renderHome();scrollTo(0,0);break;
+    case"nav-puzzles":openPuz();break;
+    case"start-btn":openLevel("pawn");break;
+    case"cont-btn":{const nx=nextLesson();if(nx){S.lv=nx.lv.id;openLesson(nx.lv.id,nx.les.id)}break}
+    case"lv-back":renderHome();break;
+    case"ls-lv":openLevel(S.lv);break;
+    case"b-first":go(0);break;
+    case"b-prev":if(S.quiz){S.quiz=null;renderLesson()}else go(S.idx-1);break;
+    case"b-next":go(S.idx+1,true);break;
+    case"b-last":go(cur().steps.length);break;
+    case"b-flip":S.flip=!S.flip;renderLesson();break;
+    case"q-hint":S.quiz.hint=true;S.quiz.msg="The highlighted piece makes the move.";renderLesson();break;
+    case"q-show":{const L=cur();if(!store.solved[L.id+":"+S.idx])store.solved[L.id+":"+S.idx]="r";save();S.quiz=null;S.idx++;renderLesson();break}
+    case"next-les":{const nx=nextAfter();if(nx)openLesson(nx.lv.id,nx.les.id);else renderHome();break}
+    case"pz-hint":S.pq.hint=true;S.pq.msg="The highlighted piece makes the move.";renderPuz();break;
+    case"pz-show":{const p=pzList()[S.pzI];markPz(p,"r");S.pq.done="r";S.pq.after=afterFen(p);renderPuz();break}
+    case"pz-skip":case"pz-next":S.pzI=(S.pzI+1)%pzList().length;S.pq=null;renderPuz();break;
+    case"pz-les":{const p=pzList()[S.pzI];const L=lesOf(lvOf(p.lv),p.les);const k=L.steps.findIndex(s=>s.quiz&&s.san===p.san&&s.from===p.from);S.lv=p.lv;openLesson(p.lv,p.les,k+1);break}
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(S.view!=="lesson"||e.target.closest("input,textarea"))return;
+  if(e.key==="ArrowRight"){e.preventDefault();go(S.idx+1,true)}
+  else if(e.key==="ArrowLeft"){e.preventDefault();if(S.quiz){S.quiz=null;renderLesson()}else go(S.idx-1)}
+});
+
+function snap(){window.claude?.hot?.snapshot?.(()=>({view:S.view,lv:S.lv,les:S.les,idx:S.idx,flip:S.flip,pzLv:S.pzLv,pzI:S.pzI}))}
+
+async function start(saved){
+  try{const r=await fetch("data.json");D=await r.json()}catch(e){document.querySelector("#v-home .ladder .lead").textContent="Couldn't load the lessons. Reload the page to try again.";return}
+  const op=lesOf(lvOf("king"),"g1");draw($("hero-board"),op.steps[op.steps.length-1].fen,{last:["d1","d8"]});
+  renderHome();
+  const s=saved||{};
+  if(s.view==="level"&&s.lv)openLevel(s.lv);
+  else if(s.view==="lesson"&&s.lv&&s.les){openLesson(s.lv,s.les,s.idx||0);S.flip=!!s.flip;renderLesson()}
+  else if(s.view==="puz"){S.pzLv=s.pzLv||"all";S.pzI=s.pzI||0;openPuz()}
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
