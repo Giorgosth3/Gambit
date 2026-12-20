@@ -62,7 +62,9 @@ nav button[aria-current=true]{color:var(--ink);background:var(--panel)}
 .pc.w{color:#fbf8f2;-webkit-text-stroke:.28cqw #1b1b1b;paint-order:stroke fill;filter:drop-shadow(0 .3cqw .2cqw rgba(0,0,0,.35))}
 .pc.b{color:#1a1a1a;-webkit-text-stroke:.12cqw #000;filter:drop-shadow(0 .3cqw .25cqw rgba(0,0,0,.3))}
 .board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-.board.input .sq{cursor:pointer}
+.board.input .sq,.board.peek .sq{cursor:pointer}
+.sq.dot::before{content:"";position:absolute;z-index:3;width:30%;height:30%;border-radius:50%;background:rgba(20,20,20,.28)}
+.sq.cap::before{content:"";position:absolute;z-index:3;inset:4%;border-radius:50%;border:.9cqw solid rgba(20,20,20,.3)}
 </style>
 
 <!-- HOME -->
@@ -217,6 +219,7 @@ nav button[aria-current=true]{color:var(--ink);background:var(--panel)}
   </div>
 </main>
 
+<script src="chess.js"></script>
 <script>
 {
 const GL={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
@@ -242,7 +245,7 @@ function draw(el,fen,o={}){
   for(let i=0;i<64;i++){
     const row=Math.floor(i/8),col=i%8;
     const f=fl?7-col:col,r=fl?row+1:8-row,sq=FILES[f]+r,dark=(f+r)%2===0;
-    const p=m[sq];let cls="sq"+(dark?" d":"")+(lm.has(sq)?" lm":"")+(hl.has(sq)?" hl":"")+(o.sel===sq?" sel":"");
+    const p=m[sq];let cls="sq"+(dark?" d":"")+(lm.has(sq)?" lm":"")+(hl.has(sq)?" hl":"")+(o.sel===sq?" sel":"")+(o.dots&&o.dots.includes(sq)?(p?" cap":" dot"):"");
     h+=`<button class="${cls}" data-sq="${sq}" aria-label="${sq}${p?" "+p:""}" tabindex="${o.input?0:-1}">`;
     if(col===0)h+=`<span class="c r">${r}</span>`;
     if(row===7)h+=`<span class="c f">${FILES[f]}</span>`;
@@ -257,9 +260,17 @@ function draw(el,fen,o={}){
       h+=`<line x1="${x1}" y1="${y1}" x2="${x1+dx*k}" y2="${y1+dy*k}" stroke="rgba(193,39,45,.8)" stroke-width=".16" stroke-linecap="round" marker-end="url(#ah${el.id})"/>`}
     h+="</svg>";
   }
-  el.innerHTML=h;el.classList.toggle("input",!!o.input);
+  el.innerHTML=h;el.classList.toggle("input",!!o.input);el.classList.toggle("peek",!!o.peek);
 }
 
+function legal(fen,sq){
+  try{if(typeof Chess==="undefined")return null;
+    const {m}=parse(fen),p=m[sq];if(!p)return [];
+    const f=fen.split(" ");f[1]=p===p.toUpperCase()?"w":"b";f[3]="-";
+    const c=new Chess(f.join(" "));
+    return c.moves({square:sq,verbose:true}).map(x=>x.to);
+  }catch(e){return null}
+}
 /* ---------- views ---------- */
 function show(v){
   S.view=v;
@@ -296,7 +307,7 @@ function openLevel(id){
 /* ---------- lesson player ---------- */
 const cur=()=>lesOf(lvOf(S.lv),S.les);
 function openLesson(lv,les,idx=0){
-  S.lv=lv;S.les=les;S.idx=idx;S.quiz=null;S.flip=cur().orient==="b";
+  S.lv=lv;S.les=les;S.idx=idx;S.quiz=null;S.peek=null;S.flip=cur().orient==="b";
   const L=cur(),LV=lvOf(lv);
   $("ls-lv").textContent=LV.name+" · "+LV.tag;
   $("ls-crumb").textContent=L.title;
@@ -308,16 +319,17 @@ function renderLesson(){
   const L=cur(),n=L.steps.length,i=S.idx,st=i?L.steps[i-1]:null,q=S.quiz;
   const fen=q?posAt(L,i):(st?st.fen:L.start);
   const o={flip:S.flip};
-  if(q){o.input=true;o.sel=q.sel;o.last=st&&st.t==="m"?[st.from,st.to]:[];if(q.hint)o.hl=[L.steps[i].from]}
+  if(q){o.input=true;o.sel=q.sel;o.dots=q.dots;o.last=st&&st.t==="m"?[st.from,st.to]:[];if(q.hint)o.hl=[L.steps[i].from]}
   else if(st&&st.t==="n"){o.hl=st.hl;o.arrows=st.arrows}
   else if(st){o.last=[st.from,st.to];o.arrows=st.arrows}
+  if(!q){o.peek=true;if(S.peek){o.sel=S.peek.sq;o.dots=S.peek.dots}}
   draw($("ls-board"),fen,o);
   $("ls-count").textContent=`Step ${i} of ${n}`;$("ls-bar").style.width=(i/n*100)+"%";
   const c=$("ls-card");
   if(q){const nx=L.steps[i];const side=nx.w?"White":"Black";
     c.className="card quiz";
     c.innerHTML=`<span class="tag">Your move · ${side} to play</span><div class="tt">${esc(nx.quiz)}</div><p>Tap the piece you want to move, then the square to move it to.</p><div class="fb${q.msg?" no":""}">${esc(q.msg||"")}</div><div class="qa"><button id="q-hint">Hint</button><button id="q-show">Show the move</button></div>`;
-  }else if(!st){c.className="card";c.innerHTML=`<div class="tt">Before we start</div><p>${esc(L.intro)}</p><p style="color:var(--mute);font-size:14px">Press ▶ to step through. Red moments in the move list are yours to find.</p>`}
+  }else if(!st){c.className="card";c.innerHTML=`<div class="tt">Before we start</div><p>${esc(L.intro)}</p><p style="color:var(--mute);font-size:14px">Press ▶ to step through. Red moments in the move list are yours to find. Tap any piece to see where it can move.</p>`}
   else if(st.t==="n"){c.className="card";c.innerHTML=`${st.title?`<div class="tt">${esc(st.title)}</div>`:""}<p>${esc(st.text)}</p>`}
   else{const solved=st.quiz&&store.solved[L.id+":"+(i-1)];
     c.className="card"+(st.quiz?" good":"");
@@ -341,19 +353,20 @@ function renderLesson(){
 function nextAfter(){const all=D.levels.flatMap(lv=>lv.lessons.map(l=>({lv,les:l})));const k=all.findIndex(x=>x.les.id===S.les);return all[k+1]||null}
 function go(i,fromNext){
   const L=cur();i=Math.max(0,Math.min(L.steps.length,i));
-  if(fromNext&&i===S.idx+1&&L.steps[S.idx].quiz&&!store.solved[L.id+":"+S.idx]&&!S.quiz){S.quiz={sel:null,msg:"",tries:0};renderLesson();return}
-  S.quiz=null;S.idx=i;renderLesson();
+  if(fromNext&&i===S.idx+1&&L.steps[S.idx].quiz&&!store.solved[L.id+":"+S.idx]&&!S.quiz){S.peek=null;S.quiz={sel:null,msg:"",tries:0};renderLesson();return}
+  S.quiz=null;S.peek=null;S.idx=i;renderLesson();
 }
 function tapQuiz(sq,ctx){
   const q=ctx.q,ans=ctx.ans,{m,turn}=parse(ctx.fen),p=m[sq];
   const own=p&&((p===p.toUpperCase())===(turn==="w"));
-  if(!q.sel){if(own){q.sel=sq;q.msg=""}else{q.msg=p?"That's not your piece — pick one of yours.":"Pick a piece first."}ctx.redraw();return}
-  if(sq===q.sel){q.sel=null;ctx.redraw();return}
-  if(own&&!(q.sel+sq===ans.from+ans.to)){q.sel=sq;ctx.redraw();return}
+  const pick=x=>{q.sel=x;q.dots=legal(ctx.fen,x);q.msg=q.dots&&!q.dots.length?"That piece has no legal moves.":""};
+  if(!q.sel){if(own)pick(sq);else{q.msg=p?"That's not your piece — pick one of yours.":"Pick a piece first."}ctx.redraw();return}
+  if(sq===q.sel){q.sel=null;q.dots=null;ctx.redraw();return}
+  if(own){pick(sq);ctx.redraw();return}
+  if(q.dots&&!q.dots.includes(sq)){q.msg="That piece can't move there — pick a highlighted square.";ctx.redraw();return}
   const mv=q.sel+sq;
-  if(mv===ans.from+ans.to||(ans.alts||[]).includes(mv)){ctx.ok(q.tries?"y":"y")}
-  else{q.tries++;q.msg=q.tries>=2?"Not that one. Try the hint.":"Not quite — look again.";q.sel=null;ctx.redraw();
-    const b=ctx.el.querySelector(`[data-sq="${sq}"]`);}
+  if(mv===ans.from+ans.to||(ans.alts||[]).includes(mv)){ctx.ok()}
+  else{q.tries++;q.msg=q.tries>=2?"Legal, but not the best move. Try the hint.":"Legal, but not the move we're looking for — look again.";q.sel=null;q.dots=null;ctx.redraw()}
 }
 
 /* ---------- puzzles ---------- */
@@ -375,7 +388,7 @@ function renderPuz(){
     $("pz-card").className="card good";
     $("pz-card").innerHTML=`<span class="tag">${q.done==="r"?"Answer":"Correct"}</span><div class="mv">${esc(p.san)}<small>${esc(lv.name)} · ${esc(p.title)}</small></div><p>${esc(p.why)}</p><div class="qa"><button id="pz-next" class="cta">Next puzzle →</button><button id="pz-les">Open the lesson</button></div>`;
   }else{
-    draw($("pz-board"),p.fen,{flip,input:true,sel:q.sel,hl:q.hint?[p.from]:[]});
+    draw($("pz-board"),p.fen,{flip,input:true,sel:q.sel,dots:q.dots,hl:q.hint?[p.from]:[]});
     $("pz-card").className="card quiz";
     $("pz-card").innerHTML=`<span class="tag">${flip?"Black":"White"} to play</span><div class="tt">${esc(p.prompt)}</div><p style="color:var(--mute);font-size:14px">From: ${esc(lv.name)} · ${esc(p.title)}</p><div class="fb${q.msg?" no":""}">${esc(q.msg)}</div><div class="qa"><button id="pz-hint">Hint</button><button id="pz-show">Show the move</button><button id="pz-skip">Skip</button></div>`;
   }
@@ -396,6 +409,9 @@ document.addEventListener("click",e=>{
     const sq=t.dataset.sq;
     if(S.view==="lesson"&&S.quiz){const L=cur(),nx=L.steps[S.idx];
       tapQuiz(sq,{q:S.quiz,ans:nx,fen:posAt(L,S.idx),el:$("ls-board"),redraw:renderLesson,ok:()=>{store.solved[L.id+":"+S.idx]="y";save();S.quiz=null;S.idx++;renderLesson()}})}
+    else if(S.view==="lesson"&&!S.quiz){const L=cur(),i=S.idx,fen=i?L.steps[i-1].fen:L.start;
+      if(S.peek&&S.peek.sq===sq){S.peek=null}else{const d=legal(fen,sq);S.peek=d&&d.length?{sq,dots:d}:null}
+      renderLesson()}
     else if(S.view==="puz"&&S.pq&&!S.pq.done){const p=pzList()[S.pzI];
       tapQuiz(sq,{q:S.pq,ans:p,fen:p.fen,el:$("pz-board"),redraw:renderPuz,ok:()=>{markPz(p,"y");S.pq.done="y";S.pq.after=afterFen(p);renderPuz()}})}
     return}
