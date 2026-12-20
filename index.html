@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gambit chess academy</title>
-<meta name="claude:search" content="An interactive chess training app with five levels named after the pieces, from Pawn (foundations) to King (masterclass). Learners step through lessons on a board move by move, read why each move is played, and solve 'your move' puzzles by tapping pieces. Covers piece movement, opening principles, tactics, a full opening repertoire, classic endgames and famous grandmaster games. Like a chess course or tutorial with a puzzle trainer.">
+<meta name="claude:search" content="Gambit is a chess training app with five levels named after the pieces, from Pawn (foundations) to King (masterclass). Learners step through lessons move by move with the reason for each move, solve daily puzzles and timed Puzzle Rush, pick board colour themes and track progress, streaks and badges on a profile. Dark, mobile-first design like a professional chess app.">
 <link rel="icon" type="image/png" href="favicon-64.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,445 +13,572 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Gambit">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%E2%99%9A%E2%99%9B%E2%99%9C%E2%99%9D%E2%99%9E%E2%99%9F&display=block">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#141414,#f2f0ec);--mute:light-dark(#5d5d5d,#a9a6a0);--line:light-dark(#e6e3de,#2b2b2b);--panel:light-dark(#f4f2ee,#1b1b1b);--acc:#c1272d;--acc-ink:#fff;--lt:#ecdcc0;--dk:#9a6a45;--ok:#2f7d4f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#141414;--card:#1f1f1f;--card2:#262626;--line:#2c2c2c;--ink:#f2f0ec;--mute:#b5b1a9;--acc:#c1272d;--acc2:#ff8a8d;--ok:#2f7d4f;--ok2:#9fc58a;--lt:#ecdcc0;--dk:#9a6a45}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
-.g{font-family:"Noto Sans Symbols 2","Segoe UI Symbol",serif;font-variant-emoji:text}
+html,body{background:#0d0d0d}
+body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.g{font-family:"Noto Sans Symbols 2","Segoe UI Symbol",serif}
+#app{position:relative;max-width:560px;margin:0 auto;min-height:100vh;background:var(--bg);padding-bottom:84px}
+#app.full{padding-bottom:0}
+.pad{padding:0 18px}
+.mute{color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="app">
 
 <style>
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:12px;height:58px}
-.logo{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;font:800 20px Archivo,sans-serif}
-.logo .mark{width:34px;height:34px;flex:none}
-nav{margin-left:auto;display:flex;gap:4px}
-nav button{background:none;border:0;padding:10px 12px;min-height:44px;border-radius:8px;font-weight:600;color:var(--mute)}
-nav button[aria-current=true]{color:var(--ink);background:var(--panel)}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;height:72px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#101010;border-top:1px solid #262626;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 12px Inter;color:#9a968e}
+.tabs button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.tabs button[aria-current=true]{color:var(--acc2)}
+#app.full .tabs{display:none}
+.top{display:flex;align-items:center;gap:10px;padding:14px 18px}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px Archivo,sans-serif;background:none;border:0;padding:0}
+.brand svg{width:32px;height:32px}
+.pill{margin-left:auto;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#2a1a1a;color:var(--acc2);font:700 14px Inter}
+.pill svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.card{border-radius:18px;background:var(--card);padding:16px}
+.kick{font:700 12px Inter;letter-spacing:.02em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:700}
+.btn.ghost{background:transparent;border:1.5px solid var(--ink);color:var(--ink)}
+.btn.dim{background:var(--card2);color:var(--ink)}
+.bar{height:6px;border-radius:9px;background:#333;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.sec{font:800 18px Archivo,sans-serif}
+[hidden]{display:none!important}
 </style>
-<header><div class="wrap">
-  <button class="logo" id="home-btn" aria-label="Home"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="lgc"><rect width="100" height="100" rx="22"/></clipPath></defs><g clip-path="url(#lgc)"><rect width="100" height="100" fill="#141414"/><polygon points="0,100 100,0 100,100" fill="#c1272d"/></g><text x="52" y="76" text-anchor="middle" font-family="Noto Sans Symbols 2,Segoe UI Symbol,serif" font-size="70" fill="#fbf8f2">♞&#xFE0E;</text></svg>Gambit</button>
-  <nav><button id="nav-levels">Levels</button><button id="nav-puzzles">Puzzles</button></nav>
-</div></header>
+<nav class="tabs" id="tabs" aria-label="Main">
+  <button data-tab="learn"><svg viewBox="0 0 28 28"><path d="M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4z"/><path d="M24 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>Learn</button>
+  <button data-tab="puzzles"><svg viewBox="0 0 28 28"><path d="M10 4h8v5a3 3 0 1 1 0 6v5h-8v-5a3 3 0 1 0 0-6z"/></svg>Puzzles</button>
+  <button data-tab="rush"><svg viewBox="0 0 28 28"><circle cx="14" cy="15" r="9"/><path d="M14 10v5l3 3M11 3h6"/></svg>Rush</button>
+  <button data-tab="profile"><svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="4"/><path d="M6 23c1-4 4-6 8-6s7 2 8 6"/></svg>Profile</button>
+</nav>
 
+<!-- BOARD -->
 <style>
-.board{position:relative;container-type:inline-size;width:100%;aspect-ratio:1;border-radius:6px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.board{position:relative;container-type:inline-size;width:100%;aspect-ratio:1;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.board.r{border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .sqs{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%}
 .sq{position:relative;display:grid;place-items:center;background:var(--lt);border:0;padding:0;cursor:default}
 .sq.d{background:var(--dk)}
-.sq.hl::after{content:"";position:absolute;inset:0;background:rgba(193,39,45,.32)}
-.sq.lm::after{content:"";position:absolute;inset:0;background:rgba(235,200,60,.45)}
-.sq.sel::after{content:"";position:absolute;inset:0;background:rgba(47,125,79,.55)}
-.sq.bad{animation:shake .35s}
-@keyframes shake{25%{transform:translateX(-4%)}75%{transform:translateX(4%)}}
-.sq .c{position:absolute;font:600 2.3cqw Inter,sans-serif;opacity:.75;pointer-events:none}
+.sq.lm::after,.sq.hl::after,.sq.sel::after{content:"";position:absolute;inset:0}
+.sq.lm::after{background:rgba(235,200,60,.5)}
+.sq.hl::after{background:rgba(193,39,45,.38)}
+.sq.sel::after{background:rgba(111,154,91,.85)}
+.sq.dot::before{content:"";position:absolute;z-index:3;width:30%;height:30%;border-radius:50%;background:rgba(20,20,20,.3)}
+.sq.cap::before{content:"";position:absolute;z-index:3;inset:4%;border-radius:50%;border:.9cqw solid rgba(20,20,20,.32)}
+.sq .c{position:absolute;font:700 2.4cqw Inter,sans-serif;pointer-events:none;z-index:2}
 .sq .r{left:3%;top:2%}.sq .f{right:4%;bottom:1%}
 .sq.d .c{color:var(--lt)}.sq:not(.d) .c{color:var(--dk)}
+.nocoord .sq .c{display:none}
 .pc{position:relative;z-index:1;font-size:10.4cqw;line-height:1;pointer-events:none;font-family:"Noto Sans Symbols 2","Segoe UI Symbol",serif}
-.pc.w{color:#fbf8f2;-webkit-text-stroke:.28cqw #1b1b1b;paint-order:stroke fill;filter:drop-shadow(0 .3cqw .2cqw rgba(0,0,0,.35))}
-.pc.b{color:#1a1a1a;-webkit-text-stroke:.12cqw #000;filter:drop-shadow(0 .3cqw .25cqw rgba(0,0,0,.3))}
-.board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.pc.w{color:#fbf8f2;-webkit-text-stroke:.28cqw #161616;paint-order:stroke fill;filter:drop-shadow(0 .3cqw .2cqw rgba(0,0,0,.35))}
+.pc.b{color:#161616;-webkit-text-stroke:.1cqw #000;filter:drop-shadow(0 .3cqw .25cqw rgba(0,0,0,.3))}
+.board svg.ar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 .board.input .sq,.board.peek .sq{cursor:pointer}
-.sq.dot::before{content:"";position:absolute;z-index:3;width:30%;height:30%;border-radius:50%;background:rgba(20,20,20,.28)}
-.sq.cap::before{content:"";position:absolute;z-index:3;inset:4%;border-radius:50%;border:.9cqw solid rgba(20,20,20,.3)}
+.mini{width:132px;flex:none;border-radius:8px;overflow:hidden}
 </style>
 
-<!-- HOME -->
+<!-- LEARN / HOME -->
 <style>
-.hero{background:#141414;color:#f2f0ec}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;padding-top:48px;padding-bottom:48px}
-.hero h1{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:-.01em}
-.hero p{color:#c8c4bc;max-width:52ch;font-size:17px;margin:18px 0 26px}
-.hero .cap{font-size:13px;color:#9b978f;margin-top:10px}
-.cta{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--acc);color:var(--acc-ink);font-weight:700}
-.ghost{background:transparent;border:1.5px solid currentColor;color:inherit}
-.hero .btns{display:flex;flex-wrap:wrap;gap:10px}
-.stats{display:flex;gap:28px;margin-top:30px;flex-wrap:wrap}
-.stats b{display:block;font:800 30px Archivo,sans-serif;color:#fff}
-.stats span{font-size:13px;color:#9b978f}
-@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:28px}.hero .hb{order:-1;max-width:420px;width:100%;margin:0 auto}}
-.ladder{padding:44px 0 60px}
-.ladder h2{font-size:clamp(28px,4vw,40px);margin-bottom:8px}
-.ladder .lead{color:var(--mute);margin:0 0 24px}
-.lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
-.lv{text-align:left;display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:14px;border:1px solid var(--line);background:var(--panel);transition:transform .15s,border-color .15s}
-.lv:hover{transform:translateY(-3px);border-color:var(--acc)}
-.lv .top{display:flex;align-items:center;justify-content:space-between}
-.lv .g{font-size:54px;line-height:1}
-.lv .n{font:800 13px Inter;color:var(--mute)}
-.lv h3{font-size:26px}
-.lv .t{font-weight:600;color:var(--acc)}
-.lv .who{font-size:13px;color:var(--mute)}
-.lv p{margin:4px 0 0;font-size:14.5px}
-.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:auto}
-.bar i{display:block;height:100%;background:var(--acc);width:0}
-.lv .pg{font-size:12.5px;color:var(--mute)}
+#v-home .hi{padding:4px 18px 0}
+#v-home h1{font-size:28px}
+.feat{display:flex;gap:14px}
+.feat .tx{flex:1;display:flex;flex-direction:column;gap:7px}
+.feat .tt{font:800 19px/1.15 Archivo,sans-serif}
+.feat .btn{margin-top:auto;align-self:flex-start}
+.path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.path button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:14px;background:var(--card);border:2px solid transparent}
+.path button.cur{background:#2a1a1a;border-color:var(--acc)}
+.path .g{font-size:30px;line-height:1;color:#6a6660}
+.path .done .g{color:var(--ok2)}.path .cur .g{color:#fbf8f2}
+.path b{font:700 12px Inter}.path small{font-size:11px;color:var(--mute)}
+.stack{display:flex;flex-direction:column;gap:16px}
 </style>
-<main id="v-home">
-  <section class="hero"><div class="wrap">
-    <div>
-      <h1>Learn chess one move at a time — and know why.</h1>
-      <p>Five levels, named after the pieces you'll master on the way. Every lesson is played on a live board with the reason behind each move, and the critical moments are yours to find.</p>
-      <div class="btns"><button class="cta" id="start-btn">Start with Pawn</button><button class="cta ghost" id="cont-btn">Continue</button></div>
-      <div class="stats" id="stats"></div>
+<main class="view" id="v-home">
+  <div class="top"><button class="brand" data-go="home" aria-label="Gambit home"><!--LOGO-->Gambit</button><span class="pill" id="streak"></span></div>
+  <div class="hi stack">
+    <div><h1 id="greet">Good evening</h1><p class="mute" style="margin:6px 0 0;font-size:15px" id="greet-sub">Pick up where you left off.</p></div>
+    <div class="card feat" id="cont"></div>
+    <div class="card feat" id="daily"></div>
+    <div class="stack" style="gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="sec">Your path</span><span class="mute" style="font-size:13px" id="path-n"></span></div>
+      <div class="path" id="path"></div>
     </div>
-    <div class="hb"><div class="board" id="hero-board"></div><div class="cap">Final position of Morphy's Opera Game, 1858: Rd8 is mate. You'll play it in the King level.</div></div>
-  </div></section>
-  <section class="ladder"><div class="wrap">
-    <h2>Choose your level</h2>
-    <p class="lead">Each piece is a stage. Start where you feel comfortable — everything stays unlocked.</p>
-    <div class="lvs" id="lvs"></div>
-  </div></section>
+    <div class="stack" style="gap:10px;padding-bottom:20px"><span class="sec">All levels</span><div id="lvlist" class="stack" style="gap:10px"></div></div>
+  </div>
 </main>
 
 <!-- LEVEL -->
 <style>
-#v-level .band{background:#141414;color:#f2f0ec;padding:32px 0}
-#v-level .band .wrap{display:flex;gap:22px;align-items:center}
-#v-level .band .g{font-size:clamp(70px,12vw,110px);line-height:.9;color:#fff}
-#v-level .band h2{font-size:clamp(32px,5vw,48px)}
-#v-level .band .t{color:#ff6b6f;font-weight:700;margin-bottom:6px}
-#v-level .band p{color:#c8c4bc;margin:10px 0 0;max-width:60ch}
-.back{background:none;border:0;padding:10px 0;min-height:44px;color:var(--mute);font-weight:600}
-.lessons{display:grid;gap:10px;padding:8px 0 60px}
-.les{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
-.les:hover{border-color:var(--acc)}
-.les .num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font:800 17px Archivo;border:1.5px solid var(--line)}
-.les.done .num{background:var(--ok);border-color:var(--ok);color:#fff}
-.les h3{font-size:19px}
-.les .s{font-size:14px;color:var(--mute)}
-.les .m{font-size:13px;color:var(--mute);white-space:nowrap}
+.lvrow{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;width:100%;padding:14px;border-radius:16px;background:var(--card);border:0}
+.lvrow .g{font-size:44px;line-height:1;color:#fbf8f2;text-align:center}
+.lvrow h3{font-size:19px}.lvrow .t{font:600 13px Inter;color:var(--acc2)}
+.lvrow .who{font-size:13px;color:var(--mute)}
+.lvrow .pc2{font:700 13px Inter;color:var(--mute)}
+.band{padding:8px 18px 22px;display:flex;gap:18px;align-items:center}
+.band .g{font-size:84px;line-height:.9;color:#fbf8f2}
+.band h2{font-size:38px}.band p{color:var(--mute);margin:8px 0 0;font-size:15px}
+.back{display:flex;align-items:center;gap:6px;background:none;border:0;padding:10px 0;min-height:44px;color:var(--mute);font-weight:600}
+.les{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;width:100%;padding:14px;border-radius:14px;background:var(--card);border:0}
+.les .num{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--card2);font:800 16px Archivo}
+.les.done .num{background:var(--ok);color:#fff}
+.les h3{font-size:17px}.les .s{font-size:13.5px;color:var(--mute)}
+.les .m{font-size:12px;color:var(--mute);text-align:right}
 </style>
-<main id="v-level" hidden>
-  <div class="band"><div class="wrap"><div class="g" id="lv-g"></div><div><div class="t" id="lv-t"></div><h2 id="lv-h"></h2><p id="lv-p"></p></div></div></div>
-  <div class="wrap"><button class="back" id="lv-back">← All levels</button><div class="lessons" id="lv-list"></div></div>
+<main class="view" id="v-level" hidden>
+  <div class="pad"><button class="back" data-go="home">← Learn</button></div>
+  <div class="band"><div class="g" id="lv-g"></div><div><div class="kick" style="color:var(--acc2)" id="lv-t"></div><h2 id="lv-h"></h2><p id="lv-p"></p></div></div>
+  <div class="pad stack" style="gap:10px;padding-bottom:20px" id="lv-list"></div>
 </main>
 
 <!-- LESSON -->
 <style>
-#v-lesson .wrap{padding-top:18px;padding-bottom:50px}
-.crumb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute)}
-.crumb button{background:none;border:0;padding:8px 0;min-height:40px;color:var(--mute);font-weight:600}
-.play{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:28px;align-items:start;margin-top:8px}
-@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr);gap:16px}.play .bw{max-width:560px;margin:0 auto;width:100%}}
-.ctl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
-.ctl button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:18px;font-weight:700}
-.ctl button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.ctl button:disabled{opacity:.35;cursor:default}
-.pn h2{font-size:clamp(24px,3.2vw,34px)}
-.pn .sub{color:var(--mute);font-size:14px;margin:6px 0 14px}
-.prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin-bottom:14px}
-.prog .bar{flex:1;margin:0}
-.card{border-radius:14px;background:var(--panel);padding:20px;border-left:5px solid var(--ink);min-height:150px}
-.card.quiz{border-left-color:var(--acc)}
-.card.good{border-left-color:var(--ok)}
-.card .mv{font:800 30px Archivo,sans-serif;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.card .mv small{font:600 13px Inter;color:var(--mute)}
-.card .tt{font:800 22px Archivo,sans-serif}
-.card p{margin:10px 0 0;font-size:16.5px}
-.card .tag{display:inline-block;font:700 12.5px Inter;color:#fff;background:var(--acc);border-radius:999px;padding:3px 10px;margin-bottom:8px}
-.card.good .tag{background:var(--ok)}
-.qa{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.qa button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
-.fb{margin-top:10px;font-weight:600;min-height:1.5em}
-.fb.no{color:var(--acc)}
-.moves{display:flex;flex-wrap:wrap;gap:4px;margin-top:16px;max-height:170px;overflow:auto;padding:2px}
-.moves button{border:0;background:none;padding:5px 7px;border-radius:6px;font:500 14px Inter;color:var(--mute);min-height:32px}
-.moves button.cur{background:var(--ink);color:var(--bg)}
-.moves button.qz{color:var(--acc);font-weight:700}
-.moves .no{font-size:13px;color:var(--mute);padding:5px 0 5px 4px;opacity:.7}
-.take{margin-top:16px;border-radius:14px;padding:20px;background:#141414;color:#f2f0ec}
-.take h3{font-size:20px;margin-bottom:6px}
-.take ul{margin:8px 0 14px;padding-left:20px}
-.take li{margin:6px 0}
+.lhead{display:flex;align-items:center;gap:12px;padding:10px 12px}
+.ibtn{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:var(--card);display:grid;place-items:center}
+.ibtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lhead .tt{font:800 17px Archivo,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lhead .st{font-size:12px;color:var(--mute)}
+.lprog{height:4px;background:#2a2a2a}.lprog i{display:block;height:100%;background:var(--acc)}
+.strip{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 14px;font-size:13px;color:var(--mute);min-height:34px}
+.strip .side{display:flex;align-items:center;gap:7px}
+.strip .sw{width:12px;height:12px;border-radius:3px;border:1px solid #555}
+.strip .caps{font-family:"Noto Sans Symbols 2",serif;font-size:16px;letter-spacing:-1px;color:var(--ink)}
+.strip .adv{font-weight:700;color:var(--ink);font-family:Inter;letter-spacing:0;font-size:13px;margin-left:4px}
+.coach{margin:4px 10px 12px;padding:16px;border-radius:18px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+.coach .mv{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.coach .mv b{font:800 26px Archivo,sans-serif}
+.coach .tag{padding:3px 10px;border-radius:999px;background:var(--acc);color:#fff;font:700 12px Inter}
+.coach .tag.ok{background:var(--ok)}
+.coach .tt2{font:800 20px Archivo,sans-serif}
+.coach p{margin:0;font-size:15.5px;line-height:1.5;color:#e2ded6}
+.coach .fb{font-weight:600;color:var(--acc2);min-height:1.2em;font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #3a3a3a;background:var(--bg);font-size:13.5px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.take ul{margin:4px 0 4px;padding-left:20px}.take li{margin:5px 0;font-size:15px}
+.ctl{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#101010;border-top:1px solid #262626;z-index:20}
+.ctl button{min-height:50px;border:0;border-radius:12px;background:var(--card);font-size:19px;font-weight:700}
+.ctl button.pri{background:var(--acc);color:#fff}
+.ctl button:disabled{opacity:.35}
+#v-lesson{padding-bottom:90px}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet .in{width:100%;max-width:560px;max-height:70vh;overflow:auto;background:#1a1a1a;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.mlist{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:4px 6px;margin-top:10px}
+.mlist .n{color:var(--mute);font-size:13px;padding:8px 0}
+.mlist button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font:600 15px Inter}
+.mlist button.cur{background:var(--ink);color:var(--bg)}
+.mlist button.qz{color:var(--acc2)}
+.mlist .note{grid-column:1/-1;text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:6px 10px}
 </style>
-<main id="v-lesson" hidden>
-  <div class="wrap">
-    <div class="crumb"><button id="ls-lv"></button><span>›</span><span id="ls-crumb"></span></div>
-    <div class="play">
-      <div class="bw"><div class="board" id="ls-board"></div>
-        <div class="ctl"><button id="b-first" aria-label="First">⏮</button><button id="b-prev" aria-label="Previous">◀</button><button id="b-next" class="pri" aria-label="Next">▶</button><button id="b-last" aria-label="Last">⏭</button><button id="b-flip" aria-label="Flip board">⇅</button></div>
-      </div>
-      <div class="pn">
-        <h2 id="ls-h"></h2><div class="sub" id="ls-sub"></div>
-        <div class="prog"><span id="ls-count"></span><div class="bar"><i id="ls-bar"></i></div></div>
-        <div class="card" id="ls-card"></div>
-        <div class="moves" id="ls-moves"></div>
-        <div class="take" id="ls-take" hidden></div>
-      </div>
-    </div>
-  </div>
+<main class="view" id="v-lesson" hidden>
+  <div class="lhead"><button class="ibtn" id="ls-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div style="flex:1;min-width:0"><div class="tt" id="ls-h"></div><div class="st" id="ls-sub"></div></div><span class="mute" style="font:700 14px Inter" id="ls-count"></span></div>
+  <div class="lprog"><i id="ls-bar"></i></div>
+  <div class="strip" id="ls-top"></div>
+  <div class="board" id="ls-board"></div>
+  <div class="strip" id="ls-bot"></div>
+  <section class="coach" id="ls-card"></section>
+  <div class="ctl"><button id="b-flip" aria-label="Flip board">⇅</button><button id="b-prev" aria-label="Previous">◀</button><button id="b-next" class="pri" aria-label="Next">▶</button><button id="b-moves" style="font-size:14px">Moves</button></div>
+  <div class="sheet" id="moves-sheet" hidden><div class="in"><div style="display:flex;justify-content:space-between;align-items:center"><span class="sec">Moves</span><button class="chip" id="moves-close">Close</button></div><div class="mlist" id="ls-moves"></div></div></div>
 </main>
 
 <!-- PUZZLES -->
 <style>
-#v-puz .wrap{padding-top:24px;padding-bottom:50px}
-#v-puz h2{font-size:clamp(28px,4vw,40px)}
-#v-puz .lead{color:var(--mute);margin:8px 0 14px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
-.chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.score{font:800 15px Inter;color:var(--mute)}
+.pzh{display:flex;align-items:center;gap:10px;margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:var(--card)}
+.pzh .sw{width:14px;height:14px;border-radius:4px;flex:none}
+.pzh b{white-space:nowrap}
+.pzwrap{padding:0 16px}
+.pzctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 16px}
+.pzctl button{min-height:48px;border-radius:12px;border:1px solid #3a3a3a;background:var(--card);font-weight:700}
+.pzctl button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.pzmsg{margin:12px 18px 0;font-size:14.5px;min-height:1.4em}
+.pzmsg.no{color:var(--acc2);font-weight:600}.pzmsg.ok{color:var(--ok2);font-weight:600}
+.rushcard{display:flex;align-items:center;gap:14px}
+.rushcard .big{font:800 34px Archivo,sans-serif;color:var(--acc2)}
 </style>
-<main id="v-puz" hidden>
-  <div class="wrap">
-    <h2>Your move</h2>
-    <p class="lead">Every critical moment from the course, as a puzzle. Tap a piece, then its destination.</p>
+<main class="view" id="v-puz" hidden>
+  <div class="top"><h1 style="font-size:24px">Puzzles</h1><span class="mute" style="margin-left:auto;font-size:13px" id="pz-score"></span></div>
+  <div class="pad stack" style="gap:12px;margin-bottom:14px">
+    <div class="card rushcard"><div style="flex:1"><div class="kick" style="color:var(--acc2)">PUZZLE RUSH</div><div style="font:800 19px Archivo,sans-serif">Three minutes, three strikes</div><div class="mute" style="font-size:13px" id="rush-best-l"></div></div><button class="btn" data-tab="rush">Play</button></div>
     <div class="chips" id="pz-chips"></div>
-    <div class="play">
-      <div class="bw"><div class="board" id="pz-board"></div></div>
-      <div class="pn">
-        <div class="prog"><span id="pz-count"></span><div class="bar"><i id="pz-bar"></i></div></div>
-        <div class="card quiz" id="pz-card"></div>
-      </div>
-    </div>
+  </div>
+  <div class="pzh" id="pz-head"></div>
+  <div class="pzwrap"><div class="board r" id="pz-board"></div></div>
+  <div class="pzmsg" id="pz-msg"></div>
+  <div class="pzctl" id="pz-ctl"></div>
+</main>
+
+<!-- RUSH -->
+<style>
+.rtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
+.rbox{padding:8px 12px;border-radius:12px;background:var(--card);text-align:center;min-width:64px}
+.rbox b{display:block;font:800 22px Archivo,sans-serif}.rbox small{font-size:11px;color:var(--mute)}
+.rbox.acc{background:var(--acc)}.rbox.acc small{color:#ffd9da}
+.marks{display:flex;gap:5px;padding:0 16px 12px;flex-wrap:wrap}
+.marks span{flex:1 0 14px;max-width:26px;height:8px;border-radius:4px;background:#333}
+.marks .y{background:#5f9e57}.marks .n{background:var(--acc)}
+.strikes{display:flex;gap:6px}
+.strikes i{width:14px;height:14px;border-radius:50%;border:2px solid #555}
+.strikes i.on{background:var(--acc);border-color:var(--acc)}
+.over{position:absolute;inset:0;z-index:30;background:rgba(10,10,10,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+.over[hidden]{display:none}
+.over .big{font:800 80px Archivo,sans-serif;line-height:1}
+</style>
+<main class="view" id="v-rush" hidden style="position:relative;min-height:100vh">
+  <div class="rtop"><button class="ibtn" id="rush-exit" aria-label="Exit Puzzle Rush"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="strikes" id="rush-strikes" aria-label="Strikes"></div><div style="display:flex;gap:8px;margin-left:auto"><div class="rbox"><b id="rush-time">3:00</b><small>time</small></div><div class="rbox acc"><b id="rush-score">0</b><small>solved</small></div></div></div>
+  <div class="marks" id="rush-marks"></div>
+  <div class="pzh" id="rush-head"></div>
+  <div class="pzwrap"><div class="board r" id="rush-board"></div></div>
+  <div class="pzmsg" id="rush-msg"></div>
+  <div class="pzctl" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button id="rush-hint">Hint</button><button id="rush-skip">Skip (strike)</button></div>
+  <div class="over" id="rush-start"><div class="kick" style="color:var(--acc2)">PUZZLE RUSH</div><h2 style="font-size:34px">Solve as many as you can</h2><p class="mute" style="max-width:32ch;margin:0">You have three minutes. A wrong move or a skip is a strike — three strikes and the run ends.</p><button class="btn" id="rush-go" style="min-width:180px">Start</button><button class="btn dim" id="rush-cancel">Not now</button></div>
+  <div class="over" id="rush-end" hidden><div class="kick" style="color:var(--acc2)" id="rush-end-why"></div><div class="big" id="rush-end-score">0</div><div class="mute">puzzles solved</div><div id="rush-end-best" style="font-weight:700"></div><button class="btn" id="rush-again" style="min-width:180px">Play again</button><button class="btn dim" id="rush-done">Done</button></div>
+</main>
+
+<!-- PROFILE -->
+<style>
+.ava{width:60px;height:60px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font:800 22px Archivo,sans-serif;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{padding:14px 10px;border-radius:14px;background:var(--card)}
+.stats b{display:block;font:800 26px Archivo,sans-serif}.stats b small{font-size:15px;color:#8f8b84}
+.stats span{font-size:12px;color:var(--mute)}
+.lvbars{display:flex;flex-direction:column;gap:10px}
+.lvbars>div{display:grid;grid-template-columns:30px minmax(0,1fr) 44px;align-items:center;gap:10px}
+.lvbars .g{font-size:24px;line-height:1;color:#fbf8f2}
+.lvbars b{display:block;font:600 14px Inter;margin-bottom:5px}
+.lvbars span{font-size:13px;color:var(--mute);text-align:right}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.badges div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;background:var(--card);text-align:center}
+.badges div.off{opacity:.45}
+.badges .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#333}
+.badges div:not(.off) .ic{background:var(--acc)}
+.badges .ic .g{font-size:24px;line-height:1;color:#fbf8f2}
+.badges b{font-size:12px;line-height:1.2}.badges small{font-size:11px;color:var(--mute);line-height:1.25}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}
+.field input{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #3a3a3a;background:var(--card);font-size:16px;color:var(--ink)}
+</style>
+<main class="view" id="v-profile" hidden>
+  <div class="top" style="gap:14px;padding:18px"><span class="ava" id="ava">G</span><div style="flex:1"><div style="font:800 22px Archivo,sans-serif" id="pf-name">Player</div><div class="mute" style="font-size:14px" id="pf-level"></div></div><button class="ibtn" data-go="settings" aria-label="Board and app settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+  <div class="pad stack" style="padding-bottom:20px">
+    <div class="stats" id="pf-stats"></div>
+    <div class="stack" style="gap:10px"><span class="sec">Levels</span><div class="lvbars" id="pf-levels"></div></div>
+    <div class="stack" style="gap:10px"><span class="sec">Badges</span><div class="badges" id="pf-badges"></div></div>
+    <label class="field">Your name (shown on Home)<input id="pf-input" maxlength="24" autocomplete="nickname" placeholder="Type your name"></label>
   </div>
 </main>
+
+<!-- SETTINGS -->
+<style>
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.themes button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border-radius:14px;background:var(--card);border:2px solid transparent;font-size:13px;font-weight:600}
+.themes button[aria-pressed=true]{border-color:var(--acc)}
+.themes .sw4{width:60px;height:60px;display:grid;grid-template-columns:1fr 1fr;border-radius:8px;overflow:hidden}
+.toggles{border-radius:16px;background:var(--card);overflow:hidden}
+.toggles label{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border-bottom:1px solid var(--line);font-size:15px}
+.toggles label:last-child{border-bottom:0}
+.toggles input{width:22px;height:22px;accent-color:var(--acc)}
+.danger{min-height:48px;border-radius:12px;border:1px solid #5a2a2a;background:transparent;color:var(--acc2);font-weight:700}
+</style>
+<main class="view" id="v-settings" hidden>
+  <div class="pad"><button class="back" data-tab="profile">← Profile</button></div>
+  <div class="pad stack" style="padding-bottom:20px">
+    <h1 style="font-size:26px">Board &amp; pieces</h1>
+    <div style="display:flex;justify-content:center"><div class="board r" id="set-board" style="width:180px"></div></div>
+    <div class="stack" style="gap:8px"><span class="mute" style="font:700 13px Inter">Board theme</span><div class="themes" id="themes"></div></div>
+    <div class="toggles" id="toggles"></div>
+    <button class="danger" id="reset">Reset all progress</button>
+    <div id="reset-confirm" hidden class="card stack" style="gap:10px"><b>Erase lessons, puzzles, streak and badges?</b><span class="mute" style="font-size:14px">This can't be undone. Your settings stay.</span><div style="display:flex;gap:10px"><button class="btn" id="reset-yes">Erase</button><button class="btn dim" id="reset-no">Keep</button></div></div>
+  </div>
+</main>
+
+</div>
 
 <script src="chess.js"></script>
 <script>
 {
-const GL={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
-const FILES="abcdefgh";
+const GL={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"},FILES="abcdefgh",VAL={p:1,n:3,b:3,r:5,q:9,k:0};
+const THEMES=[["Walnut","#ecdcc0","#9a6a45"],["Tournament","#eeeed2","#769656"],["Ice","#dee3e6","#8ca2ad"],["Slate","#d3d3d3","#6e6e6e"],["Coral","#f4e3d7","#c46a5a"],["Night","#7d8496","#3d4352"]];
+const TOGGLES=[["legal","Show legal moves",true],["last","Highlight last move",true],["coords","Board coordinates",true],["sound","Move sounds",false],["autoflip","Flip board for Black lessons",true]];
 let D=null;
-const S={view:"home",lv:null,les:null,idx:0,flip:false,quiz:null,pzLv:"all",pzI:0};
-let store={done:{},solved:{}};
+const S={view:"home",tab:"learn",lv:null,les:null,idx:0,flip:false,quiz:null,peek:null,pzLv:"all",pzI:0,pq:null};
+let store={done:{},solved:{},days:{},set:{},name:"",rushBest:0,last:null,bestStreak:0,daily:{}};
 try{store=Object.assign(store,JSON.parse(localStorage.getItem("sf64.v1")||"{}"))}catch(e){}
+for(const [k,,d] of TOGGLES)if(!(k in store.set))store.set[k]=d;
+if(!store.set.theme)store.set.theme="Walnut";
 const save=()=>{try{localStorage.setItem("sf64.v1",JSON.stringify(store))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const vs=t=>t+"\uFE0E";
+const today=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 
-function parse(fen){
-  const rows=fen.split(" ")[0].split("/"),m={};
-  rows.forEach((r,i)=>{let f=0;for(const ch of r){if(/\d/.test(ch))f+=+ch;else{m[FILES[f]+(8-i)]=ch;f++}}});
-  return {m,turn:fen.split(" ")[1]};
-}
+/* ---------- helpers ---------- */
+function parse(fen){const rows=fen.split(" ")[0].split("/"),m={};rows.forEach((r,i)=>{let f=0;for(const ch of r){if(/\d/.test(ch))f+=+ch;else{m[FILES[f]+(8-i)]=ch;f++}}});return{m,turn:fen.split(" ")[1]}}
 function center(sq,fl){const f=FILES.indexOf(sq[0]),r=+sq[1];return fl?[7-f+.5,r-1+.5]:[f+.5,8-r+.5]}
 function draw(el,fen,o={}){
-  const {m}=parse(fen),fl=!!o.flip,hl=new Set(o.hl||[]),lm=new Set(o.last||[]);
+  const {m}=parse(fen),fl=!!o.flip,hl=new Set(o.hl||[]),lm=new Set(store.set.last?(o.last||[]):[]),dots=store.set.legal?(o.dots||[]):[];
   let h='<div class="sqs">';
-  for(let i=0;i<64;i++){
-    const row=Math.floor(i/8),col=i%8;
-    const f=fl?7-col:col,r=fl?row+1:8-row,sq=FILES[f]+r,dark=(f+r)%2===0;
-    const p=m[sq];let cls="sq"+(dark?" d":"")+(lm.has(sq)?" lm":"")+(hl.has(sq)?" hl":"")+(o.sel===sq?" sel":"")+(o.dots&&o.dots.includes(sq)?(p?" cap":" dot"):"");
-    h+=`<button class="${cls}" data-sq="${sq}" aria-label="${sq}${p?" "+p:""}" tabindex="${o.input?0:-1}">`;
-    if(col===0)h+=`<span class="c r">${r}</span>`;
-    if(row===7)h+=`<span class="c f">${FILES[f]}</span>`;
-    if(p)h+=`<span class="pc ${p===p.toUpperCase()?"w":"b"}">${vs(GL[p.toLowerCase()])}</span>`;
-    h+="</button>";
-  }
+  for(let i=0;i<64;i++){const row=Math.floor(i/8),col=i%8,f=fl?7-col:col,r=fl?row+1:8-row,sq=FILES[f]+r,dark=(f+r)%2===0,p=m[sq];
+    let cls="sq"+(dark?" d":"")+(lm.has(sq)?" lm":"")+(hl.has(sq)?" hl":"")+(o.sel===sq?" sel":"")+(dots.includes(sq)?(p?" cap":" dot"):"");
+    h+=`<button class="${cls}" data-sq="${sq}" aria-label="${sq}${p?" "+p:""}" tabindex="${o.input||o.peek?0:-1}">`;
+    if(col===0)h+=`<span class="c r">${r}</span>`;if(row===7)h+=`<span class="c f">${FILES[f]}</span>`;
+    if(p)h+=`<span class="pc ${p===p.toUpperCase()?"w":"b"}">${vs(GL[p.toLowerCase()])}</span>`;h+="</button>"}
   h+="</div>";
   const ar=o.arrows||[];
-  if(ar.length){
-    h+='<svg viewBox="0 0 8 8"><defs><marker id="ah'+el.id+'" markerWidth="3" markerHeight="3" refX="1.6" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3z" fill="rgba(193,39,45,.85)"/></marker></defs>';
-    for(const a of ar){const[x1,y1]=center(a.slice(0,2),fl),[x2,y2]=center(a.slice(2,4),fl);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),k=(L-.38)/L;
-      h+=`<line x1="${x1}" y1="${y1}" x2="${x1+dx*k}" y2="${y1+dy*k}" stroke="rgba(193,39,45,.8)" stroke-width=".16" stroke-linecap="round" marker-end="url(#ah${el.id})"/>`}
-    h+="</svg>";
-  }
-  el.innerHTML=h;el.classList.toggle("input",!!o.input);el.classList.toggle("peek",!!o.peek);
+  if(ar.length){h+='<svg class="ar" viewBox="0 0 8 8"><defs><marker id="ah'+el.id+'" markerWidth="3" markerHeight="3" refX="1.6" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3z" fill="rgba(255,138,141,.95)"/></marker></defs>';
+    for(const a of ar){const[x1,y1]=center(a.slice(0,2),fl),[x2,y2]=center(a.slice(2,4),fl),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),k=(L-.38)/L;
+      h+=`<line x1="${x1}" y1="${y1}" x2="${x1+dx*k}" y2="${y1+dy*k}" stroke="rgba(255,138,141,.9)" stroke-width=".16" stroke-linecap="round" marker-end="url(#ah${el.id})"/>`}h+="</svg>"}
+  el.innerHTML=h;el.classList.toggle("input",!!o.input);el.classList.toggle("peek",!!o.peek);el.classList.toggle("nocoord",!store.set.coords||!!o.nocoord);
 }
+function legal(fen,sq){try{if(typeof Chess==="undefined")return null;const{m}=parse(fen),p=m[sq];if(!p)return[];const f=fen.split(" ");f[1]=p===p.toUpperCase()?"w":"b";f[3]="-";return new Chess(f.join(" ")).moves({square:sq,verbose:true}).map(x=>x.to)}catch(e){return null}}
+function material(fen){const{m}=parse(fen),cnt={};for(const p of Object.values(m))cnt[p]=(cnt[p]||0)+1;
+  const start={p:8,n:2,b:2,r:2,q:1},capW=[],capB=[];let mw=0,mb=0;
+  for(const t of "qrbnp"){const w=cnt[t.toUpperCase()]||0,b=cnt[t]||0;mw+=w*VAL[t];mb+=b*VAL[t];
+    for(let i=0;i<Math.max(0,start[t]-w);i++)capW.push(t);for(let i=0;i<Math.max(0,start[t]-b);i++)capB.push(t)}
+  return{capW,capB,diff:mw-mb};}
+let actx=null;
+function beep(kind){if(!store.set.sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();
+  const f={move:520,ok:780,bad:180}[kind]||440;o.frequency.value=f;o.type=kind==="bad"?"square":"sine";g.gain.setValueAtTime(.12,actx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.18);
+  o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.2)}catch(e){}}
+function applyTheme(){const t=THEMES.find(x=>x[0]===store.set.theme)||THEMES[0];document.documentElement.style.setProperty("--lt",t[1]);document.documentElement.style.setProperty("--dk",t[2])}
+function activity(){const d=today();if(!store.days[d]){store.days[d]=1;store.bestStreak=Math.max(store.bestStreak||0,streak());save()}}
+function streak(){let n=0;const d=new Date();if(!store.days[today(d)])d.setDate(d.getDate()-1);while(store.days[today(d)]){n++;d.setDate(d.getDate()-1)}return n}
 
-function legal(fen,sq){
-  try{if(typeof Chess==="undefined")return null;
-    const {m}=parse(fen),p=m[sq];if(!p)return [];
-    const f=fen.split(" ");f[1]=p===p.toUpperCase()?"w":"b";f[3]="-";
-    const c=new Chess(f.join(" "));
-    return c.moves({square:sq,verbose:true}).map(x=>x.to);
-  }catch(e){return null}
-}
-/* ---------- views ---------- */
-function show(v){
-  S.view=v;
-  for(const id of["home","level","lesson","puz"])$("v-"+id).hidden=id!==v;
-  $("nav-levels").setAttribute("aria-current",v==="home"||v==="level"||v==="lesson");
-  $("nav-puzzles").setAttribute("aria-current",v==="puz");
-  snap();
-}
 const lvOf=id=>D.levels.find(l=>l.id===id);
 const lesOf=(lv,id)=>lv.lessons.find(l=>l.id===id);
+const allLessons=()=>D.levels.flatMap(lv=>lv.lessons.map(l=>({lv,les:l})));
 const lvDone=lv=>lv.lessons.filter(l=>store.done[l.id]).length;
+const pkey=p=>{const L=lesOf(lvOf(p.lv),p.les);return L.id+":"+L.steps.findIndex(s=>s.quiz&&s.san===p.san&&s.from===p.from)};
+const isSolved=p=>!!store.solved[pkey(p)];
+const afterFen=p=>{const L=lesOf(lvOf(p.lv),p.les);return L.steps.find(s=>s.quiz&&s.san===p.san&&s.from===p.from).fen};
+function curLevel(){for(const lv of D.levels)if(lvDone(lv)<lv.lessons.length)return lv;return D.levels[D.levels.length-1]}
 
+/* ---------- navigation ---------- */
+const VIEWS=["home","level","lesson","puz","rush","profile","settings"];
+const TABOF={home:"learn",level:"learn",lesson:"learn",puz:"puzzles",rush:"rush",profile:"profile",settings:"profile"};
+function show(v){S.view=v;for(const id of VIEWS)$("v-"+id).hidden=id!==v;
+  $("app").classList.toggle("full",v==="lesson"||v==="rush");
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===TABOF[v]));
+  scrollTo(0,0);snap()}
+function goTab(t){if(t==="learn")renderHome();else if(t==="puzzles")openPuz();else if(t==="rush")openRush();else if(t==="profile")renderProfile()}
+
+/* ---------- home ---------- */
+const LOGO='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="lgc"><rect width="100" height="100" rx="22"/></clipPath></defs><g clip-path="url(#lgc)"><rect width="100" height="100" fill="#0d0d0d"/><polygon points="0,100 100,0 100,100" fill="#c1272d"/></g><text x="52" y="76" text-anchor="middle" font-family="Noto Sans Symbols 2,Segoe UI Symbol,serif" font-size="70" fill="#fbf8f2">♞&#xFE0E;</text></svg>';
+function dailyPuzzle(){const pool=D.puzzles.filter(p=>/[#x+]/.test(p.san)&&p.lv!=="bishop");const n=Math.floor(new Date(today()+"T00:00:00").getTime()/864e5);return pool[n%pool.length]}
+function nextLesson(){const l=store.last;if(l){const lv=lvOf(l.lv);const les=lv&&lesOf(lv,l.les);if(les&&!store.done[les.id])return{lv,les,idx:l.idx||0}}
+  for(const x of allLessons())if(!store.done[x.les.id])return{...x,idx:0};return null}
 function renderHome(){
-  const tot=D.levels.reduce((a,l)=>a+l.lessons.length,0),done=D.levels.reduce((a,l)=>a+lvDone(l),0);
-  const solved=Object.keys(store.solved).length;
-  $("stats").innerHTML=[[D.levels.length,"levels"],[tot,"lessons"],[D.puzzles.length,"puzzles"],[done+"/"+tot,"completed"]].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("");
-  $("lvs").innerHTML=D.levels.map((l,i)=>{const d=lvDone(l),n=l.lessons.length;
-    return `<button class="lv" data-lv="${l.id}"><div class="top"><span class="g">${vs(GL[l.glyph])}</span><span class="n">Level ${i+1}</span></div><h3>${esc(l.name)}</h3><div class="t">${esc(l.tag)}</div><div class="who">${esc(l.who)}</div><p>${esc(l.blurb)}</p><div class="pg">${d} of ${n} lessons</div><div class="bar"><i style="width:${d/n*100}%"></i></div></button>`}).join("");
-  const nx=nextLesson();$("cont-btn").hidden=!nx||nx.les.id==="p1"&&!store.done.p1;
+  const h=new Date().getHours(),part=h<5?"Good night":h<12?"Good morning":h<18?"Good afternoon":"Good evening";
+  $("greet").textContent=part+(store.name?", "+store.name:"");
+  const st=streak();
+  $("streak").innerHTML=`<svg viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-5 1-8z"/></svg>${st}-day streak`;
+  const nx=nextLesson();
+  if(nx){const n=nx.les.steps.length,i=Math.min(nx.idx,n);
+    $("greet-sub").textContent=nx.idx?"Pick up where you left off.":"Your next lesson is ready.";
+    $("cont").innerHTML=`<div class="tx"><div class="kick" style="color:var(--acc2)">${esc(nx.lv.name.toUpperCase())} · ${esc(nx.lv.tag.toUpperCase())}</div><div class="tt">${esc(nx.les.title)}</div><div class="bar"><i style="width:${i/n*100}%"></i></div><div class="mute" style="font-size:13px">${i?`Step ${i} of ${n}`:`${n} steps`}</div><button class="btn" data-open="${nx.lv.id}|${nx.les.id}|${i}">${i?"Continue":"Start"}</button></div><div class="board mini" id="mini1"></div>`;
+    draw($("mini1"),i?nx.les.steps[i-1].fen:nx.les.start,{nocoord:true,flip:nx.les.orient==="b"});
+  }else{$("greet-sub").textContent="You've finished every lesson. Keep sharp with puzzles.";$("cont").innerHTML=`<div class="tx"><div class="kick" style="color:var(--ok2)">COURSE COMPLETE</div><div class="tt">All 21 lessons done</div><button class="btn" data-tab="rush">Play Puzzle Rush</button></div>`}
+  const dp=dailyPuzzle(),dd=store.daily[today()];
+  $("daily").innerHTML=`<div class="board mini" id="mini2"></div><div class="tx"><div class="kick" style="color:var(--ok2)">DAILY PUZZLE</div><div class="tt">${esc(dp.prompt)}</div><div class="mute" style="font-size:13px">${esc(lvOf(dp.lv).name)} · ${esc(dp.title)} · ${dp.fen.split(" ")[1]==="w"?"White":"Black"} to move</div><button class="btn ghost" id="daily-go">${dd?"Solved ✓ — again":"Solve"}</button></div>`;
+  draw($("mini2"),dp.fen,{nocoord:true,flip:dp.fen.split(" ")[1]==="b"});
+  const tot=D.levels.reduce((a,l)=>a+l.lessons.length,0),done=D.levels.reduce((a,l)=>a+lvDone(l),0),cl=curLevel();
+  $("path-n").textContent=`${done} of ${tot} lessons`;
+  $("path").innerHTML=D.levels.map(l=>{const d=lvDone(l),n=l.lessons.length,c=d===n?"done":l===cl?"cur":"";return `<button class="${c}" data-lv="${l.id}"><span class="g">${vs(GL[l.glyph])}</span><b>${esc(l.name)}</b><small>${Math.round(d/n*100)}%</small></button>`}).join("");
+  $("lvlist").innerHTML=D.levels.map((l,i)=>`<button class="lvrow" data-lv="${l.id}"><span class="g">${vs(GL[l.glyph])}</span><span><span class="t">Level ${i+1} · ${esc(l.tag)}</span><h3>${esc(l.name)}</h3><span class="who">${esc(l.who)}</span></span><span class="pc2">${lvDone(l)}/${l.lessons.length}</span></button>`).join("");
   show("home");
 }
-function nextLesson(){for(const lv of D.levels)for(const l of lv.lessons)if(!store.done[l.id])return{lv,les:l};return null}
 
-function openLevel(id){
-  const lv=lvOf(id);S.lv=id;
-  $("lv-g").textContent=vs(GL[lv.glyph]);$("lv-g").className="g";
-  $("lv-t").textContent=`Level ${D.levels.indexOf(lv)+1} · ${lv.tag}`;
-  $("lv-h").textContent=lv.name;$("lv-p").textContent=lv.blurb+" For: "+lv.who.toLowerCase()+".";
+/* ---------- level ---------- */
+function openLevel(id){const lv=lvOf(id);S.lv=id;
+  $("lv-g").textContent=vs(GL[lv.glyph]);$("lv-g").className="g";$("lv-t").textContent=`LEVEL ${D.levels.indexOf(lv)+1} · ${lv.tag.toUpperCase()}`;
+  $("lv-h").textContent=lv.name;$("lv-p").textContent=lv.blurb;
   $("lv-list").innerHTML=lv.lessons.map((l,i)=>{const mv=l.steps.filter(s=>s.t==="m").length,q=l.steps.filter(s=>s.quiz).length;
-    return `<button class="les${store.done[l.id]?" done":""}" data-les="${l.id}"><span class="num">${store.done[l.id]?"✓":i+1}</span><span><h3>${esc(l.title)}</h3><span class="s">${esc(l.sub)}</span></span><span class="m">${mv} moves${q?" · "+q+" to find":""}</span></button>`}).join("");
-  show("level");scrollTo(0,0);
-}
+    return `<button class="les${store.done[l.id]?" done":""}" data-open="${lv.id}|${l.id}|0"><span class="num">${store.done[l.id]?"✓":i+1}</span><span><h3>${esc(l.title)}</h3><span class="s">${esc(l.sub)}</span></span><span class="m">${mv} moves${q?"<br>"+q+" to find":""}</span></button>`}).join("");
+  show("level")}
 
-/* ---------- lesson player ---------- */
+/* ---------- lesson ---------- */
 const cur=()=>lesOf(lvOf(S.lv),S.les);
-function openLesson(lv,les,idx=0){
-  S.lv=lv;S.les=les;S.idx=idx;S.quiz=null;S.peek=null;S.flip=cur().orient==="b";
-  const L=cur(),LV=lvOf(lv);
-  $("ls-lv").textContent=LV.name+" · "+LV.tag;
-  $("ls-crumb").textContent=L.title;
-  $("ls-h").textContent=L.title;$("ls-sub").textContent=L.sub;
-  show("lesson");renderLesson();scrollTo(0,0);
-}
-function posAt(L,i){return i===0?L.start:L.steps[i-1].fen}
+const posAt=(L,i)=>i===0?L.start:L.steps[i-1].fen;
+function openLesson(lv,les,idx=0){S.lv=lv;S.les=les;S.idx=+idx||0;S.quiz=null;S.peek=null;const L=cur();S.flip=L.orient==="b"&&store.set.autoflip;
+  const LV=lvOf(lv);$("ls-h").textContent=L.title;$("ls-sub").textContent=LV.name+" · "+LV.tag;show("lesson");renderLesson()}
+function strips(fen){const real=/K/.test(fen.split(" ")[0])&&/k/.test(fen.split(" ")[0]);let {capW,capB,diff}=material(fen);if(!real){capW=[];capB=[];diff=0}
+  const row=(white)=>{const caps=(white?capB:capW).map(t=>vs(GL[t])).join(""),adv=white?diff:-diff;
+    return `<span class="side"><span class="sw" style="background:${white?"#fbf8f2":"#161616"}"></span>${white?"White":"Black"}${parse(fen).turn===(white?"w":"b")?" · to move":""}</span><span><span class="caps">${caps}</span>${adv>0?`<span class="adv">+${adv}</span>`:""}</span>`};
+  const topWhite=S.flip;$("ls-top").innerHTML=row(topWhite);$("ls-bot").innerHTML=row(!topWhite)}
 function renderLesson(){
   const L=cur(),n=L.steps.length,i=S.idx,st=i?L.steps[i-1]:null,q=S.quiz;
-  const fen=q?posAt(L,i):(st?st.fen:L.start);
-  const o={flip:S.flip};
+  const fen=q?posAt(L,i):(st?st.fen:L.start),o={flip:S.flip};
   if(q){o.input=true;o.sel=q.sel;o.dots=q.dots;o.last=st&&st.t==="m"?[st.from,st.to]:[];if(q.hint)o.hl=[L.steps[i].from]}
   else if(st&&st.t==="n"){o.hl=st.hl;o.arrows=st.arrows}
   else if(st){o.last=[st.from,st.to];o.arrows=st.arrows}
   if(!q){o.peek=true;if(S.peek){o.sel=S.peek.sq;o.dots=S.peek.dots}}
-  draw($("ls-board"),fen,o);
-  $("ls-count").textContent=`Step ${i} of ${n}`;$("ls-bar").style.width=(i/n*100)+"%";
+  draw($("ls-board"),fen,o);strips(fen);
+  $("ls-count").textContent=`${i} / ${n}`;$("ls-bar").style.width=(i/n*100)+"%";
   const c=$("ls-card");
-  if(q){const nx=L.steps[i];const side=nx.w?"White":"Black";
-    c.className="card quiz";
-    c.innerHTML=`<span class="tag">Your move · ${side} to play</span><div class="tt">${esc(nx.quiz)}</div><p>Tap the piece you want to move, then the square to move it to.</p><div class="fb${q.msg?" no":""}">${esc(q.msg||"")}</div><div class="qa"><button id="q-hint">Hint</button><button id="q-show">Show the move</button></div>`;
-  }else if(!st){c.className="card";c.innerHTML=`<div class="tt">Before we start</div><p>${esc(L.intro)}</p><p style="color:var(--mute);font-size:14px">Press ▶ to step through. Red moments in the move list are yours to find. Tap any piece to see where it can move.</p>`}
-  else if(st.t==="n"){c.className="card";c.innerHTML=`${st.title?`<div class="tt">${esc(st.title)}</div>`:""}<p>${esc(st.text)}</p>`}
-  else{const solved=st.quiz&&store.solved[L.id+":"+(i-1)];
-    c.className="card"+(st.quiz?" good":"");
-    c.innerHTML=`${st.quiz?`<span class="tag">${solved==="r"?"Answer":"Found it"}</span>`:""}<div class="mv">${st.num}${st.w?".":"…"} ${esc(st.san)}<small>${st.w?"White":"Black"}</small></div><p>${esc(st.why)}</p>`}
-  // moves list
-  let mh="";L.steps.forEach((s,k)=>{if(s.t==="n"){mh+=`<button data-k="${k+1}" class="${k+1===i?"cur":""}">●</button>`;return}
-    const label=(s.w||k===0||L.steps[k-1].t==="n"?`<span class="no">${s.num}${s.w?".":"…"}</span>`:"");
-    const hide=s.quiz&&k>=i&&!store.solved[L.id+":"+k];
-    mh+=label+`<button data-k="${k+1}" class="${k+1===i?"cur":""}${s.quiz?" qz":""}">${hide?"?":esc(s.san)}</button>`});
-  $("ls-moves").innerHTML=mh;
-  const mv=$("ls-moves"),cm=mv.querySelector(".cur");if(cm)mv.scrollTop=Math.max(0,cm.offsetTop-mv.offsetTop-60);
-  $("b-first").disabled=$("b-prev").disabled=i===0&&!q;
-  $("b-last").disabled=i===n;$("b-next").disabled=i===n;
-  const tk=$("ls-take");
-  if(i===n){store.done[L.id]=true;save();
-    const nx=nextAfter();tk.hidden=false;
-    tk.innerHTML=`<h3>Key takeaways</h3><ul>${L.take.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>${nx?`<button class="cta" id="next-les">Next: ${esc(nx.les.title)} →</button>`:`<button class="cta" id="next-les">Back to levels</button>`}`;
-  }else tk.hidden=true;
-  snap();
+  if(q){const nx=L.steps[i];
+    c.innerHTML=`<div class="mv"><span class="tag">Your move</span><span class="mute" style="font-size:14px">${nx.w?"White":"Black"} to play</span></div><div class="tt2">${esc(nx.quiz)}</div><p class="mute" style="font-size:14px;color:var(--mute)">Tap a piece to see where it can go, then tap the square.</p><div class="fb">${esc(q.msg||"")}</div><div class="chips"><button class="chip" id="q-hint">Hint</button><button class="chip" id="q-show">Show the move</button></div>`}
+  else if(!st)c.innerHTML=`<div class="tt2">Before we start</div><p>${esc(L.intro)}</p><p style="font-size:14px;color:var(--mute)">Press ▶ to step through. Moves marked in red are yours to find. Tap any piece to see where it can move.</p>`;
+  else if(st.t==="n")c.innerHTML=`${st.title?`<div class="tt2">${esc(st.title)}</div>`:""}<p>${esc(st.text)}</p>`;
+  else{const sv=st.quiz&&store.solved[L.id+":"+(i-1)];
+    c.innerHTML=`<div class="mv">${st.quiz?`<span class="tag ok">${sv==="r"?"Answer":"Found it"}</span>`:""}<b>${st.num}${st.w?".":"…"} ${esc(st.san)}</b><span class="mute" style="font-size:13px">${st.w?"White":"Black"}</span></div><p>${esc(st.why)}</p>`}
+  if(i===n&&!q){if(!store.done[L.id]){store.done[L.id]=true;activity()}
+    const nx=nextAfter();
+    c.innerHTML+=`<div class="take"><div class="tt2" style="font-size:18px;margin-top:6px">Key takeaways</div><ul>${L.take.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>${nx?`<button class="btn" id="next-les">Next: ${esc(nx.les.title)} →</button>`:`<button class="btn" data-go="home">Back to Learn</button>`}</div>`}
+  $("b-prev").disabled=i===0&&!q;$("b-next").disabled=i===n;
+  store.last={lv:S.lv,les:S.les,idx:i};save();
+  renderMoves();snap();
 }
-function nextAfter(){const all=D.levels.flatMap(lv=>lv.lessons.map(l=>({lv,les:l})));const k=all.findIndex(x=>x.les.id===S.les);return all[k+1]||null}
-function go(i,fromNext){
-  const L=cur();i=Math.max(0,Math.min(L.steps.length,i));
+function renderMoves(){const L=cur(),i=S.idx;let h="";
+  L.steps.forEach((s,k)=>{const c=(k+1===i?"cur":"")+(s.quiz?" qz":"");
+    if(s.t==="n"){h+=`<button class="note ${c}" data-k="${k+1}">● ${esc(s.title||"Note")}</button>`;return}
+    const hide=s.quiz&&k>=i&&!store.solved[L.id+":"+k],lab=hide?"?":esc(s.san);
+    if(s.w){h+=`<span class="n">${s.num}.</span><button class="${c}" data-k="${k+1}">${lab}</button>`;const nx=L.steps[k+1];if(!nx||nx.t==="n"||nx.w)h+="<span></span>"}
+    else{const pv=L.steps[k-1];if(!pv||pv.t==="n"||!pv.w)h+=`<span class="n">${s.num}.</span><span class="mute" style="padding:8px 10px">…</span>`;h+=`<button class="${c}" data-k="${k+1}">${lab}</button>`}});
+  $("ls-moves").innerHTML=h}
+function nextAfter(){const all=allLessons(),k=all.findIndex(x=>x.les.id===S.les);return all[k+1]||null}
+function go(i,fromNext){const L=cur();i=Math.max(0,Math.min(L.steps.length,i));
   if(fromNext&&i===S.idx+1&&L.steps[S.idx].quiz&&!store.solved[L.id+":"+S.idx]&&!S.quiz){S.peek=null;S.quiz={sel:null,msg:"",tries:0};renderLesson();return}
-  S.quiz=null;S.peek=null;S.idx=i;renderLesson();
-}
+  if(i!==S.idx)beep("move");S.quiz=null;S.peek=null;S.idx=i;renderLesson()}
 function tapQuiz(sq,ctx){
-  const q=ctx.q,ans=ctx.ans,{m,turn}=parse(ctx.fen),p=m[sq];
-  const own=p&&((p===p.toUpperCase())===(turn==="w"));
+  const q=ctx.q,ans=ctx.ans,{m,turn}=parse(ctx.fen),p=m[sq],own=p&&((p===p.toUpperCase())===(turn==="w"));
   const pick=x=>{q.sel=x;q.dots=legal(ctx.fen,x);q.msg=q.dots&&!q.dots.length?"That piece has no legal moves.":""};
-  if(!q.sel){if(own)pick(sq);else{q.msg=p?"That's not your piece — pick one of yours.":"Pick a piece first."}ctx.redraw();return}
+  if(!q.sel){if(own)pick(sq);else q.msg=p?"That's not your piece — pick one of yours.":"Pick a piece first.";ctx.redraw();return}
   if(sq===q.sel){q.sel=null;q.dots=null;ctx.redraw();return}
   if(own){pick(sq);ctx.redraw();return}
-  if(q.dots&&!q.dots.includes(sq)){q.msg="That piece can't move there — pick a highlighted square.";ctx.redraw();return}
+  if(q.dots&&!q.dots.includes(sq)){q.msg="That piece can't move there.";ctx.redraw();return}
   const mv=q.sel+sq;
-  if(mv===ans.from+ans.to||(ans.alts||[]).includes(mv)){ctx.ok()}
-  else{q.tries++;q.msg=q.tries>=2?"Legal, but not the best move. Try the hint.":"Legal, but not the move we're looking for — look again.";q.sel=null;q.dots=null;ctx.redraw()}
+  if(mv===ans.from+ans.to||(ans.alts||[]).includes(mv)){beep("ok");activity();ctx.ok(q.tries?"t":"y")}
+  else{beep("bad");q.tries++;q.sel=null;q.dots=null;ctx.bad?ctx.bad():(q.msg=q.tries>=2?"Legal, but not the best move. Try the hint.":"Legal, but not the move we're looking for — look again.",ctx.redraw())}
 }
 
 /* ---------- puzzles ---------- */
-function pzList(){return D.puzzles.filter(p=>S.pzLv==="all"||p.lv===S.pzLv)}
-function openPuz(){
-  $("pz-chips").innerHTML=[["all","All"],...D.levels.map(l=>[l.id,l.name])].map(([k,t])=>`<button data-pl="${k}" aria-pressed="${S.pzLv===k}">${esc(t)}</button>`).join("");
-  show("puz");renderPuz();scrollTo(0,0);
-}
+const pzList=()=>D.puzzles.filter(p=>S.pzLv==="all"||p.lv===S.pzLv);
+function openPuz(daily){
+  if(daily){const dp=dailyPuzzle();S.pzLv="all";S.pzI=D.puzzles.indexOf(dp);S.pq=null;S.isDaily=true}else S.isDaily=false;
+  $("pz-chips").innerHTML=[["all","All"],...D.levels.map(l=>[l.id,l.name])].map(([k,t])=>`<button class="chip" data-pl="${k}" aria-pressed="${S.pzLv===k}">${esc(t)}</button>`).join("");
+  $("rush-best-l").textContent=store.rushBest?`Your best: ${store.rushBest}`:"Set your first score";
+  show("puz");renderPuz()}
 function renderPuz(){
-  const list=pzList();if(S.pzI>=list.length)S.pzI=0;const p=list[S.pzI];
-  if(!S.pq)S.pq={sel:null,msg:"",tries:0,done:false};const q=S.pq;
-  const flip=p.fen.split(" ")[1]==="b";
-  const solvedN=list.filter(isSolved).length;
-  $("pz-count").textContent=`Puzzle ${S.pzI+1} of ${list.length} · ${solvedN} solved`;$("pz-bar").style.width=((S.pzI+1)/list.length*100)+"%";
-  const lv=lvOf(p.lv);
-  if(q.done){
-    const b=parse(p.fen);// show result position
-    draw($("pz-board"),q.after,{flip,last:[p.from,p.to]});
-    $("pz-card").className="card good";
-    $("pz-card").innerHTML=`<span class="tag">${q.done==="r"?"Answer":"Correct"}</span><div class="mv">${esc(p.san)}<small>${esc(lv.name)} · ${esc(p.title)}</small></div><p>${esc(p.why)}</p><div class="qa"><button id="pz-next" class="cta">Next puzzle →</button><button id="pz-les">Open the lesson</button></div>`;
-  }else{
-    draw($("pz-board"),p.fen,{flip,input:true,sel:q.sel,dots:q.dots,hl:q.hint?[p.from]:[]});
-    $("pz-card").className="card quiz";
-    $("pz-card").innerHTML=`<span class="tag">${flip?"Black":"White"} to play</span><div class="tt">${esc(p.prompt)}</div><p style="color:var(--mute);font-size:14px">From: ${esc(lv.name)} · ${esc(p.title)}</p><div class="fb${q.msg?" no":""}">${esc(q.msg)}</div><div class="qa"><button id="pz-hint">Hint</button><button id="pz-show">Show the move</button><button id="pz-skip">Skip</button></div>`;
-  }
-  snap();
-}
-function isSolved(p){const L=lesOf(lvOf(p.lv),p.les);const k=L.steps.findIndex(s=>s.quiz&&s.san===p.san&&s.from===p.from);return !!store.solved[L.id+":"+k]}
-function markPz(p,how){const L=lesOf(lvOf(p.lv),p.les);const k=L.steps.findIndex(s=>s.quiz&&s.san===p.san&&s.from===p.from);if(!store.solved[L.id+":"+k]||how==="y")store.solved[L.id+":"+k]=how;save()}
-function afterFen(p){const L=lesOf(lvOf(p.lv),p.les);return L.steps.find(s=>s.quiz&&s.san===p.san&&s.from===p.from).fen}
+  const list=pzList();if(S.pzI>=list.length)S.pzI=0;const p=list[S.pzI];if(!S.pq)S.pq={sel:null,msg:"",tries:0,done:false};const q=S.pq;
+  const fl=p.fen.split(" ")[1]==="b",lv=lvOf(p.lv);
+  $("pz-score").textContent=`${S.isDaily?"Daily puzzle · ":""}${S.pzI+1} of ${list.length} · ${list.filter(isSolved).length} solved`;
+  $("pz-head").innerHTML=`<span class="sw" style="background:${fl?"#161616;border:1px solid #555":"#fbf8f2"}"></span><b>${fl?"Black":"White"} to move</b><span class="mute" style="margin-left:auto;font-size:14px;text-align:right">${esc(p.prompt)}</span>`;
+  if(q.done){draw($("pz-board"),q.after,{flip:fl,last:[p.from,p.to]});
+    $("pz-msg").className="pzmsg ok";$("pz-msg").innerHTML=`${q.done==="r"?"Answer":"Correct"}: <b>${esc(p.san)}</b> — <span style="color:var(--ink);font-weight:400">${esc(p.why)}</span>`;
+    $("pz-ctl").innerHTML=`<button class="pri" id="pz-next">Next →</button><button id="pz-les">Open lesson</button><button id="pz-retry">Retry</button>`}
+  else{draw($("pz-board"),p.fen,{flip:fl,input:true,sel:q.sel,dots:q.dots,hl:q.hint?[p.from]:[]});
+    $("pz-msg").className="pzmsg"+(q.msg?" no":"");$("pz-msg").textContent=q.msg||`From ${lv.name} · ${p.title}`;
+    $("pz-ctl").innerHTML=`<button id="pz-hint">Hint</button><button id="pz-show">Show</button><button id="pz-skip">Skip</button>`}
+  snap()}
+function markPz(p,how){const k=pkey(p);if(!store.solved[k]||how==="y")store.solved[k]=how;if(S.isDaily&&p===dailyPuzzle())store.daily[today()]=1;save()}
+
+/* ---------- rush ---------- */
+const R={on:false};
+function rushPool(){const pool=D.puzzles.filter(p=>p.lv!=="bishop"&&p.les!=="p2");for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool}
+function openRush(){show("rush");if(!R.on){$("rush-start").hidden=false;$("rush-end").hidden=true;R.pool=rushPool();R.i=0;R.q={sel:null,msg:"",tries:0};R.score=0;R.strikes=0;R.marks=[];R.left=180;renderRush()}}
+function startRush(){R.on=true;R.pool=rushPool();R.i=0;R.score=0;R.strikes=0;R.marks=[];R.left=180;R.q={sel:null,msg:"",tries:0};$("rush-start").hidden=true;$("rush-end").hidden=true;
+  clearInterval(R.t);R.end=Date.now()+180000;R.t=setInterval(()=>{R.left=Math.max(0,Math.round((R.end-Date.now())/1000));$("rush-time").textContent=fmt(R.left);if(R.left<=0)endRush("Time's up")},250);renderRush()}
+const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+function renderRush(){const p=R.pool[R.i%R.pool.length],fl=p.fen.split(" ")[1]==="b",q=R.q;
+  $("rush-time").textContent=fmt(R.left);$("rush-score").textContent=R.score;
+  $("rush-strikes").innerHTML=[0,1,2].map(k=>`<i class="${k<R.strikes?"on":""}"></i>`).join("");
+  $("rush-marks").innerHTML=R.marks.slice(-20).map(m=>`<span class="${m}"></span>`).join("")+"<span></span>";
+  $("rush-head").innerHTML=`<span class="sw" style="background:${fl?"#161616;border:1px solid #555":"#fbf8f2"}"></span><b>${fl?"Black":"White"} to move</b><span class="mute" style="margin-left:auto;font-size:14px;text-align:right">${esc(p.prompt)}</span>`;
+  draw($("rush-board"),p.fen,{flip:fl,input:R.on,sel:q.sel,dots:q.dots,hl:q.hint?[p.from]:[]});
+  $("rush-msg").className="pzmsg"+(q.msg?" no":"");$("rush-msg").textContent=q.msg||"";snap()}
+function rushNext(ok){R.marks.push(ok?"y":"n");if(ok)R.score++;else R.strikes++;
+  if(R.strikes>=3){renderRush();return endRush("Three strikes")}R.i++;R.q={sel:null,msg:ok?"":"Strike! That wasn't it.",tries:0};renderRush()}
+function endRush(why){clearInterval(R.t);R.on=false;activity();const best=R.score>(store.rushBest||0);if(best)store.rushBest=R.score;save();
+  $("rush-end-why").textContent=why.toUpperCase();$("rush-end-score").textContent=R.score;$("rush-end-best").textContent=best&&R.score?"New personal best!":`Your best: ${store.rushBest||0}`;$("rush-end").hidden=false}
+
+/* ---------- profile ---------- */
+function badges(){const mate=D.puzzles.some(p=>/#/.test(p.san)&&isSolved(p));const all=id=>lvOf(id).lessons.every(l=>store.done[l.id]);
+  return[["First mate","♛","Solve a checkmate puzzle",mate],["Fork finder","♞","Finish the Forks lesson",!!store.done.k1],["Opening scholar","♝","Finish the Bishop level",all("bishop")],["Endgame expert","♜","Finish the Rook level",all("rook")],["Rush 10","♟","Solve 10 in Puzzle Rush",(store.rushBest||0)>=10],["Week warrior","♚","Train 7 days in a row",(store.bestStreak||0)>=7]]}
+function renderProfile(){
+  const nm=store.name||"Player";$("pf-name").textContent=nm;$("ava").textContent=(store.name?store.name.trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2):"G").toUpperCase();
+  $("pf-level").textContent="Current level: "+curLevel().name+` · ${streak()}-day streak`;$("pf-input").value=store.name||"";
+  const tot=allLessons().length,done=allLessons().filter(x=>store.done[x.les.id]).length,vals=Object.values(store.solved),sol=D.puzzles.filter(isSolved).length,first=vals.filter(v=>v==="y").length;
+  $("pf-stats").innerHTML=`<div><b>${done}<small>/${tot}</small></b><span>lessons</span></div><div><b>${sol}<small>/${D.puzzles.length}</small></b><span>puzzles</span></div><div><b style="color:var(--acc2)">${vals.length?Math.round(first/vals.length*100)+"%":"—"}</b><span>first-try</span></div>`;
+  $("pf-levels").innerHTML=D.levels.map(l=>{const p=Math.round(lvDone(l)/l.lessons.length*100);return `<div><span class="g">${vs(GL[l.glyph])}</span><div><b>${esc(l.name)}</b><div class="bar"><i style="width:${Math.max(p,2)}%"></i></div></div><span>${p}%</span></div>`}).join("");
+  $("pf-badges").innerHTML=badges().map(([n,g,how,on])=>`<div class="${on?"":"off"}"><span class="ic"><span class="g">${vs(g)}</span></span><b>${esc(n)}</b><small>${esc(how)}</small></div>`).join("");
+  show("profile")}
+
+/* ---------- settings ---------- */
+function renderSettings(){
+  draw($("set-board"),"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",{nocoord:!store.set.coords,last:["e2","e4"]});
+  $("themes").innerHTML=THEMES.map(([n,a,b])=>`<button data-theme="${n}" aria-pressed="${store.set.theme===n}"><span class="sw4"><span style="background:${a}"></span><span style="background:${b}"></span><span style="background:${b}"></span><span style="background:${a}"></span></span>${n}</button>`).join("");
+  $("toggles").innerHTML=TOGGLES.map(([k,l])=>`<label><span style="flex:1">${l}</span><input type="checkbox" id="t-${k}" data-set="${k}" ${store.set[k]?"checked":""}></label>`).join("");
+  $("reset-confirm").hidden=true;show("settings")}
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.tab){goTab(t.dataset.tab);return}
+  if(t.dataset.go){if(t.dataset.go==="home")renderHome();else if(t.dataset.go==="settings")renderSettings();return}
   if(t.dataset.lv){openLevel(t.dataset.lv);return}
-  if(t.dataset.les){openLesson(S.lv,t.dataset.les);return}
-  if(t.dataset.k){go(+t.dataset.k);return}
+  if(t.dataset.open){const[a,b,c]=t.dataset.open.split("|");openLesson(a,b,c);return}
+  if(t.dataset.k){$("moves-sheet").hidden=true;go(+t.dataset.k);return}
   if(t.dataset.pl){S.pzLv=t.dataset.pl;S.pzI=0;S.pq=null;openPuz();return}
-  if(t.dataset.sq){
-    const sq=t.dataset.sq;
-    if(S.view==="lesson"&&S.quiz){const L=cur(),nx=L.steps[S.idx];
-      tapQuiz(sq,{q:S.quiz,ans:nx,fen:posAt(L,S.idx),el:$("ls-board"),redraw:renderLesson,ok:()=>{store.solved[L.id+":"+S.idx]="y";save();S.quiz=null;S.idx++;renderLesson()}})}
-    else if(S.view==="lesson"&&!S.quiz){const L=cur(),i=S.idx,fen=i?L.steps[i-1].fen:L.start;
-      if(S.peek&&S.peek.sq===sq){S.peek=null}else{const d=legal(fen,sq);S.peek=d&&d.length?{sq,dots:d}:null}
-      renderLesson()}
-    else if(S.view==="puz"&&S.pq&&!S.pq.done){const p=pzList()[S.pzI];
-      tapQuiz(sq,{q:S.pq,ans:p,fen:p.fen,el:$("pz-board"),redraw:renderPuz,ok:()=>{markPz(p,"y");S.pq.done="y";S.pq.after=afterFen(p);renderPuz()}})}
+  if(t.dataset.theme){store.set.theme=t.dataset.theme;save();applyTheme();renderSettings();return}
+  if(t.dataset.sq){const sq=t.dataset.sq;
+    if(S.view==="lesson"&&S.quiz){const L=cur();tapQuiz(sq,{q:S.quiz,ans:L.steps[S.idx],fen:posAt(L,S.idx),redraw:renderLesson,ok:h=>{store.solved[L.id+":"+S.idx]=h==="y"?"y":(store.solved[L.id+":"+S.idx]||"t");save();S.quiz=null;S.idx++;renderLesson()}})}
+    else if(S.view==="lesson"){const L=cur(),fen=posAt(L,S.idx);if(S.peek&&S.peek.sq===sq)S.peek=null;else{const d=legal(fen,sq);S.peek=d&&d.length?{sq,dots:d}:null}renderLesson()}
+    else if(S.view==="puz"&&S.pq&&!S.pq.done){const p=pzList()[S.pzI];tapQuiz(sq,{q:S.pq,ans:p,fen:p.fen,redraw:renderPuz,ok:h=>{markPz(p,h==="y"?"y":"t");S.pq.done="y";S.pq.after=afterFen(p);renderPuz()}})}
+    else if(S.view==="rush"&&R.on){const p=R.pool[R.i%R.pool.length];tapQuiz(sq,{q:R.q,ans:p,fen:p.fen,redraw:renderRush,ok:()=>{markPz(p,"t");rushNext(true)},bad:()=>rushNext(false)})}
     return}
   switch(t.id){
-    case"home-btn":case"nav-levels":renderHome();scrollTo(0,0);break;
-    case"nav-puzzles":openPuz();break;
-    case"start-btn":openLevel("pawn");break;
-    case"cont-btn":{const nx=nextLesson();if(nx){S.lv=nx.lv.id;openLesson(nx.lv.id,nx.les.id)}break}
-    case"lv-back":renderHome();break;
-    case"ls-lv":openLevel(S.lv);break;
-    case"b-first":go(0);break;
+    case"daily-go":openPuz(true);break;
+    case"ls-back":openLevel(S.lv);break;
     case"b-prev":if(S.quiz){S.quiz=null;renderLesson()}else go(S.idx-1);break;
     case"b-next":go(S.idx+1,true);break;
-    case"b-last":go(cur().steps.length);break;
     case"b-flip":S.flip=!S.flip;renderLesson();break;
+    case"b-moves":$("moves-sheet").hidden=false;break;
+    case"moves-close":$("moves-sheet").hidden=true;break;
     case"q-hint":S.quiz.hint=true;S.quiz.msg="The highlighted piece makes the move.";renderLesson();break;
     case"q-show":{const L=cur();if(!store.solved[L.id+":"+S.idx])store.solved[L.id+":"+S.idx]="r";save();S.quiz=null;S.idx++;renderLesson();break}
     case"next-les":{const nx=nextAfter();if(nx)openLesson(nx.lv.id,nx.les.id);else renderHome();break}
     case"pz-hint":S.pq.hint=true;S.pq.msg="The highlighted piece makes the move.";renderPuz();break;
     case"pz-show":{const p=pzList()[S.pzI];markPz(p,"r");S.pq.done="r";S.pq.after=afterFen(p);renderPuz();break}
-    case"pz-skip":case"pz-next":S.pzI=(S.pzI+1)%pzList().length;S.pq=null;renderPuz();break;
-    case"pz-les":{const p=pzList()[S.pzI];const L=lesOf(lvOf(p.lv),p.les);const k=L.steps.findIndex(s=>s.quiz&&s.san===p.san&&s.from===p.from);S.lv=p.lv;openLesson(p.lv,p.les,k+1);break}
+    case"pz-retry":S.pq=null;renderPuz();break;
+    case"pz-skip":case"pz-next":S.isDaily=false;S.pzI=(S.pzI+1)%pzList().length;S.pq=null;renderPuz();break;
+    case"pz-les":{const p=pzList()[S.pzI];const L=lesOf(lvOf(p.lv),p.les);const k=L.steps.findIndex(s=>s.quiz&&s.san===p.san&&s.from===p.from);openLesson(p.lv,p.les,k+1);break}
+    case"rush-go":case"rush-again":startRush();break;
+    case"rush-cancel":case"rush-done":goTab("puzzles");break;
+    case"rush-exit":if(R.on)endRush("Run ended");else goTab("puzzles");break;
+    case"rush-hint":if(R.on){R.q.hint=true;renderRush()}break;
+    case"rush-skip":if(R.on)rushNext(false);break;
+    case"reset":$("reset-confirm").hidden=false;break;
+    case"reset-no":$("reset-confirm").hidden=true;break;
+    case"reset-yes":store=Object.assign(store,{done:{},solved:{},days:{},last:null,rushBest:0,bestStreak:0,daily:{}});save();renderProfile();break;
   }
 });
-document.addEventListener("keydown",e=>{
-  if(S.view!=="lesson"||e.target.closest("input,textarea"))return;
-  if(e.key==="ArrowRight"){e.preventDefault();go(S.idx+1,true)}
-  else if(e.key==="ArrowLeft"){e.preventDefault();if(S.quiz){S.quiz=null;renderLesson()}else go(S.idx-1)}
-});
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.set;if(k){store.set[k]=e.target.checked;save();if(k==="coords")renderSettings()}});
+document.addEventListener("input",e=>{if(e.target.id==="pf-input"){store.name=e.target.value.trim().slice(0,24);save();$("pf-name").textContent=store.name||"Player";$("ava").textContent=(store.name?store.name.split(/\s+/).map(w=>w[0]).join("").slice(0,2):"G").toUpperCase()}});
+document.addEventListener("keydown",e=>{if(S.view!=="lesson"||e.target.closest("input"))return;
+  if(e.key==="ArrowRight"){e.preventDefault();go(S.idx+1,true)}else if(e.key==="ArrowLeft"){e.preventDefault();if(S.quiz){S.quiz=null;renderLesson()}else go(S.idx-1)}else if(e.key==="Escape")$("moves-sheet").hidden=true});
+$("moves-sheet").addEventListener("click",e=>{if(e.target.id==="moves-sheet")e.target.hidden=true});
 
 function snap(){window.claude?.hot?.snapshot?.(()=>({view:S.view,lv:S.lv,les:S.les,idx:S.idx,flip:S.flip,pzLv:S.pzLv,pzI:S.pzI}))}
-
 async function start(saved){
-  try{const r=await fetch("data.json");D=await r.json()}catch(e){document.querySelector("#v-home .ladder .lead").textContent="Couldn't load the lessons. Reload the page to try again.";return}
-  const op=lesOf(lvOf("king"),"g1");draw($("hero-board"),op.steps[op.steps.length-1].fen,{last:["d1","d8"]});
-  renderHome();
+  applyTheme();
+  document.querySelector(".brand").insertAdjacentHTML("afterbegin",LOGO);
+  try{const r=await fetch("data.json");D=await r.json()}catch(e){$("greet").textContent="Couldn't load the lessons";$("greet-sub").textContent="Check your connection and reload.";return}
   const s=saved||{};
   if(s.view==="level"&&s.lv)openLevel(s.lv);
   else if(s.view==="lesson"&&s.lv&&s.les){openLesson(s.lv,s.les,s.idx||0);S.flip=!!s.flip;renderLesson()}
   else if(s.view==="puz"){S.pzLv=s.pzLv||"all";S.pzI=s.pzI||0;openPuz()}
+  else if(s.view==="profile")renderProfile();
+  else if(s.view==="settings")renderSettings();
+  else renderHome();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
