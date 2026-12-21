@@ -1,6 +1,6 @@
 // Gambit offline support: caches the app's own files and libraries.
 // Sign-in and database traffic (Firebase) is never touched.
-const CACHE = "gambit-v6";
+const CACHE = "gambit-v7";
 const SHELL = ["./", "index.html", "data.json", "chess.js", "backend.js", "firebase-config.js", "stockfish.js", "stockfish.wasm",
   "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon-64.png"];
 const LIB_HOSTS = ["www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com"];

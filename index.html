@@ -512,7 +512,7 @@ const TABOF={home:"learn",level:"learn",lesson:"learn",puz:"puzzles",rush:"puzzl
 function show(v){S.view=v;for(const id of VIEWS)$("v-"+id).hidden=id!==v;
   $("app").classList.toggle("full",["lesson","rush","game","review","welcome","username"].includes(v));
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===TABOF[v]));
-  scrollTo(0,0);snap()}
+  scrollTo(0,0);snap();armBack()}
 function goTab(t){if(t==="learn")renderHome();else if(t==="puzzles")openPuz();else if(t==="rush")openRush();else if(t==="play")openPlay();else if(t==="profile")renderProfile()}
 
 /* ---------- home ---------- */
@@ -966,6 +966,25 @@ function renderReview(){const n=RV.sans.length,k=RV.idx,g=RV.g;
   $("r-prev").disabled=k===0;$("r-next").disabled=k===n;snap()}
 function nextKey(){const g=RV.g;for(let j=RV.idx;j<RV.mv.length;j++){const m=RV.mv[j];if((g.mode==="local"||m.mover===g.you)&&(m.cls==="inacc"||m.cls==="mist"||m.cls==="blun")){RV.idx=j+1;return renderReview()}}
   RV.idx=RV.sans.length;renderReview()}
+
+/* ---------- phone back button ---------- */
+// Android's back button (Samsung, Redmi…) goes to the previous screen instead of closing the app.
+const BACKNAV=window.top===window;let guard=false;
+function armBack(){if(!BACKNAV||guard||S.view==="home"||S.view==="welcome")return;try{history.pushState({gambit:1},"");guard=true}catch(e){}}
+function goBack(v){
+  if(v==="level")renderHome();
+  else if(v==="lesson")openLevel(S.lv);
+  else if(v==="rush"){if(R.on)endRush("Run ended");else openPuz()}
+  else if(v==="game"){if(!$("g-resign-ask").hidden)$("g-resign-ask").hidden=true;else{if(gameUnsub&&G&&G.over){gameUnsub();gameUnsub=null}openPlay()}}
+  else if(v==="review"){RV=null;openPlay()}
+  else if(v==="friends")openPlay();
+  else if(v==="settings")renderProfile();
+  else if(v==="username"){store.onboarded=true;save();renderHome()}
+  else renderHome()}
+addEventListener("popstate",()=>{if(!BACKNAV)return;guard=false;
+  if(!$("moves-sheet").hidden){$("moves-sheet").hidden=true;armBack();return}
+  if(S.view==="home"||S.view==="welcome"){history.back();return}
+  goBack(S.view);armBack()});
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
