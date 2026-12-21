@@ -323,6 +323,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-o
 .gnav button{min-height:44px;border-radius:12px;border:1px solid #333;background:var(--card);font-size:17px;font-weight:700}
 .gnav button:disabled{opacity:.3}
 .gstat.viewing{background:#2a2414;color:#f1d58a}
+.hintbox{display:flex;flex-direction:column;gap:4px;font-size:14.5px;line-height:1.45}.hintbox b{color:#9fc58a;font-size:15.5px}
 </style>
 <main class="view" id="v-game" hidden>
   <div class="lhead"><button class="ibtn" id="g-back" aria-label="Back to Play"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div style="flex:1;min-width:0"><div class="tt" id="g-h"></div><div class="st" id="g-sub"></div></div></div>
@@ -826,7 +827,8 @@ function renderGame(){if(G.view!=null&&G.view>=G.uci.length)G.view=null;const vw
   else if(G.think)st.innerHTML=`<span class="spin"></span><span>${G.mode==="online"?"Sending…":esc(botOf(G.bot).name)+" is thinking…"}</span>`;
   else if(G.mode==="local")st.innerHTML=`<span>${G.ch.in_check()?"<b style='color:var(--acc2)'>Check!</b> ":""}<b>${G.ch.turn()==="w"?"White":"Black"}</b> to move</span>`;
   else if(!myTurn())st.innerHTML=`<span class="spin"></span><span>Waiting for @${esc(G.opp)} to move…${G.drawOffer?" (draw offered)":""}</span>`;
-  else st.innerHTML=`<span>${G.ch.in_check()?"<b style='color:var(--acc2)'>Check!</b> ":""}Your move${G.hint?" — the arrow shows the engine's suggestion":""}</span>`;
+  else if(G.hint&&G.hintWhy)st.innerHTML=`<div class="hintbox"><b>Hint: ${esc(G.hintWhy.san)}</b>${G.hintWhy.why.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`;
+  else st.innerHTML=`<span>${G.ch.in_check()?"<b style='color:var(--acc2)'>Check!</b> ":""}Your move</span>`;
   const h=G.ch.history(),curPly=vw?G.view:h.length;$("g-moves").innerHTML=h.map((s,i)=>(i%2?"":`<span>${i/2+1}.</span>`)+`<button data-gv="${i+1}" class="${i+1===curPly?"cur":""}">${esc(s)}</button>`).join(" ");
   const gm=$("g-moves"),cb=gm.querySelector(".cur");if(cb)gm.scrollLeft=cb.offsetLeft-gm.clientWidth/2;else gm.scrollLeft=gm.scrollWidth;
   $("g-first").disabled=$("g-prev").disabled=curPly===0;$("g-next").disabled=$("g-live").disabled=!vw;
@@ -851,7 +853,7 @@ function finishGame(r){if(G.over)return;G.over=r;G.think=false;G.sel=G.dots=null
   const d=new Date(),date=d.toLocaleDateString(undefined,{day:"numeric",month:"short"});
   store.games.unshift({mode:G.mode,bot:G.bot,opp:G.opp,you:G.you,uci:G.uci.slice(),score:r.score,why:r.why,date,takebacks:G.takebacks});store.games=store.games.slice(0,15);
   if(G.mode!=="online")store.curGame=null;save();renderGame();$("g-over-why").textContent=r.why.toUpperCase();$("g-over-res").textContent=r.res;$("g-over").hidden=false;beep(r.score===1||G.mode==="local"?"ok":"bad")}
-async function botMove(){if(G.over)return;G.think=true;G.hint=null;renderGame();const me=G;const b=botOf(G.bot),fen=G.ch.fen(),t0=Date.now();
+async function botMove(){if(G.over)return;G.think=true;G.hint=null;G.hintWhy=null;renderGame();const me=G;const b=botOf(G.bot),fen=G.ch.fen(),t0=Date.now();
   let u=null;const ms=G.ch.moves({verbose:true});
   if(b.rand&&Math.random()<b.rand){const m=ms[Math.floor(Math.random()*ms.length)];u=m.from+m.to+(m.promotion||"")}
   else{const r=await ask(fen,{skill:b.skill,depth:b.depth,movetime:b.movetime});u=r.best}
@@ -865,11 +867,46 @@ function tapGame(sq){if(G.view!=null){toast("You're looking at an earlier positi
   const mv=G.ch.moves({square:G.sel,verbose:true}).find(x=>x.to===sq);
   if(mv.promotion){G.promo={from:G.sel,to:sq};renderGame();return}
   playMine(G.sel+sq)}
-function playMine(u){G.sel=G.dots=null;G.promo=null;G.hint=null;gApply(u);
+function playMine(u){G.sel=G.dots=null;G.promo=null;G.hint=null;G.hintWhy=null;gApply(u);
   if(G.mode==="online")return sendOnline(u);
   if(checkOver())return;
   if(G.mode==="local"){if(store.set.passflip)S.flip=G.ch.turn()==="b";renderGame();return}
   renderGame();botMove()}
+
+/* ---------- hint explanations ---------- */
+function swapSide(f){const a=f.split(" ");a[1]=a[1]==="w"?"b":"w";a[3]="-";return a.join(" ")}
+function capsFrom(fen){try{return new Chess(swapSide(fen)).moves({verbose:true}).filter(x=>x.captured)}catch(e){return[]}}
+function explainHint(fen,u,r){
+  const c=new Chess(fen),{m:bd}=parse(fen),from=u.slice(0,2),to=u.slice(2,4),pc=(bd[from]||"p").toLowerCase(),tgt=bd[to];
+  const wasCheck=c.in_check(),ply=G?G.uci.length:20;
+  const mv=c.move({from,to,promotion:u[4]||"q"});if(!mv)return null;const out=[];const pn=NAMES[pc];
+  if(c.in_checkmate())return{san:mv.san,why:["It's checkmate — the game is won."]};
+  if(r.mate!=null&&r.mate>0)out.push(`It starts a forced checkmate in ${r.mate} move${r.mate>1?"s":""}.`);
+  if(wasCheck)out.push("You're in check, and this is the safest way out of it.");
+  if(/[kq]/.test(mv.flags))out.push("Castling tucks your king into safety and brings a rook toward the centre.");
+  if(tgt){const v=VAL[tgt.toLowerCase()],mine=VAL[pc],tn=NAMES[tgt.toLowerCase()],recap=c.moves({verbose:true}).some(x=>x.to===to);
+    if(!recap)out.push(`It wins the ${tn} on ${to} for free — nothing can take back.`);
+    else if(v>mine)out.push(`It takes a ${tn} (worth ${v}) with your ${pn} (worth ${mine}), so you come out ahead even after the recapture.`);
+    else out.push(`It trades on ${to}, which simplifies the position in your favour.`)}
+  if(mv.promotion)out.push("The pawn reaches the last rank and becomes a queen.");
+  if(c.in_check()&&!(r.mate>0))out.push("It gives check, so your opponent has to deal with the king first.");
+  const hits=capsFrom(c.fen()).filter(x=>x.from===to&&x.captured!=="p"&&x.captured!=="k");
+  const big=[...new Map(hits.map(x=>[x.to,x])).values()];
+  if(big.length>=2)out.push(`It's a fork: your ${pn} attacks the ${big.slice(0,2).map(x=>NAMES[x.captured]+" on "+x.to).join(" and the ")} at the same time.`);
+  else if(big.length===1&&VAL[big[0].captured]>VAL[pc])out.push(`It attacks the ${NAMES[big[0].captured]} on ${big[0].to}, which is worth more than your ${pn}.`);
+  if(big.length<2){const loose=hits.length?[]:capsFrom(c.fen()).filter(x=>x.from===to&&x.captured!=="k").filter(x=>{try{const t=new Chess(swapSide(c.fen()));t.move({from:x.from,to:x.to,promotion:"q"});return !t.moves({verbose:true}).some(y=>y.to===x.to)}catch(e){return false}});
+    const l2=(hits.length?hits.filter(x=>{try{const t=new Chess(swapSide(c.fen()));t.move({from:x.from,to:x.to,promotion:"q"});return !t.moves({verbose:true}).some(y=>y.to===x.to)}catch(e){return false}}):loose).filter(x=>!(big.length===1&&x.to===big[0].to&&VAL[x.captured]>VAL[pc]));
+    if(l2.length)out.push(`It also attacks the undefended ${NAMES[l2[0].captured]} on ${l2[0].to}.`)}
+  const threats=capsFrom(fen).filter(x=>x.to===from);
+  if(threats.length&&!tgt)out.push(`Your ${pn} on ${from} was under attack — this moves it to safety.`);
+  if(ply<20&&!out.length){
+    if((pc==="n"||pc==="b")&&/[18]$/.test(from))out.push(`It develops your ${pn} toward the centre, getting another piece into the game.`);
+    else if(pc==="p"&&/^[de]/.test(to))out.push("It claims space in the centre and opens lines for your pieces.")}
+  if(!out.length){const ev=r.mate!=null?null:(r.cp||0);
+    out.push(ev==null?"It's the strongest move in this position.":ev>80?"It keeps your advantage and improves your position.":ev<-80?"You're under some pressure — this is the most resilient move.":"It's the most accurate move here; other moves give your opponent chances.")}
+  const line=r.pv&&r.pv.length>1?lineOf(fen,r.pv,4):"";
+  if(line)out.push("Likely continuation: "+line+".");
+  return{san:mv.san,why:out}}
 
 /* ---------- online games ---------- */
 let gameUnsub=null;
@@ -1070,8 +1107,8 @@ document.addEventListener("click",e=>{
     case"g-live":G.view=null;beep("move");renderGame();break;
     case"g-flip":S.flip=!S.flip;renderGame();break;
     case"g-pflip":store.set.passflip=!store.set.passflip;save();renderGame();break;
-    case"g-hint":if(G&&!G.think){G.think=true;renderGame();ask(G.ch.fen(),{skill:20,depth:12}).then(r=>{G.think=false;G.hint=r.best;renderGame()})}break;
-    case"g-undo":if(G&&!G.think&&G.uci.length){const n=G.mode==="local"?1:(G.ch.turn()===G.you?2:1);for(let k=0;k<n&&G.uci.length;k++){G.ch.undo();G.uci.pop()}G.takebacks++;G.sel=G.dots=G.hint=null;if(G.mode==="local"&&store.set.passflip)S.flip=G.ch.turn()==="b";store.curGame={mode:G.mode,bot:G.bot,you:G.you,uci:G.uci.slice(),takebacks:G.takebacks};save();renderGame();if(G.mode==="bot"&&G.ch.turn()!==G.you)botMove()}break;
+    case"g-hint":if(G&&!G.think){G.think=true;renderGame();const hf=G.ch.fen();ask(hf,{skill:20,depth:12}).then(r=>{G.think=false;if(G.ch.fen()!==hf||!r.best){renderGame();return}G.hint=r.best;G.hintWhy=explainHint(hf,r.best,r);renderGame()})}break;
+    case"g-undo":if(G&&!G.think&&G.uci.length){const n=G.mode==="local"?1:(G.ch.turn()===G.you?2:1);for(let k=0;k<n&&G.uci.length;k++){G.ch.undo();G.uci.pop()}G.takebacks++;G.sel=G.dots=G.hint=null;G.hintWhy=null;if(G.mode==="local"&&store.set.passflip)S.flip=G.ch.turn()==="b";store.curGame={mode:G.mode,bot:G.bot,you:G.you,uci:G.uci.slice(),takebacks:G.takebacks};save();renderGame();if(G.mode==="bot"&&G.ch.turn()!==G.you)botMove()}break;
     case"g-resign":$("g-resign-q").textContent=G.mode==="local"?`${G.ch.turn()==="w"?"White":"Black"} resigns?`:"Resign this game?";$("g-resign-ask").hidden=false;break;
     case"g-resign-no":$("g-resign-ask").hidden=true;break;
     case"g-resign-yes":{$("g-resign-ask").hidden=true;const loser=G.mode==="local"?G.ch.turn():G.you,w=loser==="w"?"b":"w";
