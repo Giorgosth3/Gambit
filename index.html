@@ -317,7 +317,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-o
 .promo button{width:46px;height:46px;border-radius:10px;border:0;background:var(--lt);font-size:32px;line-height:1;color:#161616;font-family:"Noto Sans Symbols 2",serif}
 .promo .chip{width:auto;height:auto;background:var(--bg);color:var(--ink);font:600 13.5px Inter}
 .gmoves{margin:8px 10px;display:flex;gap:4px;overflow-x:auto;padding:4px 2px;font-size:14px;color:var(--mute);white-space:nowrap;scrollbar-width:none}
-.gmoves b{color:var(--ink);font-weight:600}
+.gmoves button{border:0;background:none;padding:3px 6px;border-radius:6px;font:600 14px Inter;color:var(--ink)}
+.gmoves button.cur{background:var(--ink);color:var(--bg)}
+.gnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 10px 0}
+.gnav button{min-height:44px;border-radius:12px;border:1px solid #333;background:var(--card);font-size:17px;font-weight:700}
+.gnav button:disabled{opacity:.3}
+.gstat.viewing{background:#2a2414;color:#f1d58a}
 </style>
 <main class="view" id="v-game" hidden>
   <div class="lhead"><button class="ibtn" id="g-back" aria-label="Back to Play"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div style="flex:1;min-width:0"><div class="tt" id="g-h"></div><div class="st" id="g-sub"></div></div></div>
@@ -325,6 +330,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-o
   <div class="board" id="g-board"></div>
   <div class="strip" id="g-bot"></div>
   <div class="gstat" id="g-stat"></div>
+  <div class="gnav" id="g-nav"><button id="g-first" aria-label="Go to the first move">⏮</button><button id="g-prev" aria-label="Previous move">◀</button><button id="g-next" aria-label="Next move">▶</button><button id="g-live" aria-label="Back to the current position">⏭</button></div>
   <div class="gmoves" id="g-moves"></div>
   <div class="ctl" id="g-ctl"></div>
   <div class="over" id="g-over" hidden><div class="kick" style="color:var(--acc2)" id="g-over-why"></div><div style="font:800 46px Archivo,sans-serif" id="g-over-res"></div><p class="mute" style="margin:0;max-width:30ch">Step through the game with comments on every move.</p><button class="btn" id="g-review" style="min-width:200px">Review game</button><button class="btn dim" id="g-new">Back to Play</button></div>
@@ -452,13 +458,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-o
 {
 const GL={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"},FILES="abcdefgh",VAL={p:1,n:3,b:3,r:5,q:9,k:0};
 const THEMES=[["Walnut","#ecdcc0","#9a6a45"],["Tournament","#eeeed2","#769656"],["Ice","#dee3e6","#8ca2ad"],["Slate","#d3d3d3","#6e6e6e"],["Coral","#f4e3d7","#c46a5a"],["Night","#7d8496","#3d4352"]];
-const TOGGLES=[["legal","Show legal moves",true],["last","Highlight last move",true],["coords","Board coordinates",true],["sound","Move sounds",false],["autoflip","Flip board for Black lessons",true]];
+const TOGGLES=[["legal","Show legal moves",true],["last","Highlight last move",true],["coords","Board coordinates",true],["sound","Move sounds",true],["autoflip","Flip board for Black lessons",true]];
 let D=null;
 const S={view:"home",tab:"learn",lv:null,les:null,idx:0,flip:false,quiz:null,peek:null,pzLv:"all",pzI:0,pq:null};
 let store={done:{},solved:{},days:{},set:{},name:"",rushBest:0,last:null,bestStreak:0,daily:{}};
 try{store=Object.assign(store,JSON.parse(localStorage.getItem("sf64.v1")||"{}"))}catch(e){}
 for(const [k,,d] of TOGGLES)if(!(k in store.set))store.set[k]=d;
 if(!store.set.theme)store.set.theme="Walnut";
+if(!store.set.sndv2){store.set.sound=true;store.set.sndv2=1}
 const save=()=>{try{localStorage.setItem("sf64.v1",JSON.stringify(store))}catch(e){}if(typeof pushSync==="function")pushSync()};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -490,9 +497,21 @@ function material(fen){const{m}=parse(fen),cnt={};for(const p of Object.values(m
     for(let i=0;i<Math.max(0,start[t]-w);i++)capW.push(t);for(let i=0;i<Math.max(0,start[t]-b);i++)capB.push(t)}
   return{capW,capB,diff:mw-mb};}
 let actx=null;
-function beep(kind){if(!store.set.sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();
-  const f={move:520,ok:780,bad:180}[kind]||440;o.frequency.value=f;o.type=kind==="bad"?"square":"sine";g.gain.setValueAtTime(.12,actx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.18);
-  o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.2)}catch(e){}}
+function ac(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();return actx}catch(e){return null}}
+addEventListener("pointerdown",()=>{if(store.set.sound)ac()},{passive:true,capture:true});
+function knock(t,freq,vol,dur){const a=actx,len=Math.max(1,Math.floor(a.sampleRate*dur)),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4);
+  const src=a.createBufferSource();src.buffer=buf;const f=a.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=1.1;const g=a.createGain();g.gain.value=vol;src.connect(f).connect(g).connect(a.destination);src.start(t)}
+function tone(t,freq,vol,dur,type){const a=actx,o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
+// wooden "clack" for moves, double clack for captures and castling, a soft chime for check
+function beep(kind){if(!store.set.sound||!ac())return;try{const t=actx.currentTime+.005;
+  if(kind==="move"){knock(t,1500,1.8,.07);tone(t,170,.14,.06)}
+  else if(kind==="capture"){knock(t,1050,2,.08);knock(t+.06,1700,1.5,.07);tone(t,130,.16,.08)}
+  else if(kind==="castle"){knock(t,1500,1.6,.06);knock(t+.1,1400,1.6,.06)}
+  else if(kind==="check"){knock(t,1500,1.8,.07);tone(t+.05,880,.1,.2,"triangle")}
+  else if(kind==="ok"){tone(t,660,.12,.12,"triangle");tone(t+.1,990,.12,.22,"triangle")}
+  else if(kind==="bad"){tone(t,200,.12,.22,"triangle")}
+  else knock(t,1500,1.6,.07)}catch(e){}}
+function moveSound(san){beep(/[#+]/.test(san||"")?"check":/x/.test(san||"")?"capture":/^O-O/.test(san||"")?"castle":"move")}
 function applyTheme(){const t=THEMES.find(x=>x[0]===store.set.theme)||THEMES[0];document.documentElement.style.setProperty("--lt",t[1]);document.documentElement.style.setProperty("--dk",t[2])}
 function activity(){const d=today();if(!store.days[d]){store.days[d]=1;store.bestStreak=Math.max(store.bestStreak||0,streak());save()}}
 function streak(){let n=0;const d=new Date();if(!store.days[today(d)])d.setDate(d.getDate()-1);while(store.days[today(d)]){n++;d.setDate(d.getDate()-1)}return n}
@@ -591,7 +610,7 @@ function renderMoves(){const L=cur(),i=S.idx;let h="";
 function nextAfter(){const all=allLessons(),k=all.findIndex(x=>x.les.id===S.les);return all[k+1]||null}
 function go(i,fromNext){const L=cur();i=Math.max(0,Math.min(L.steps.length,i));
   if(fromNext&&i===S.idx+1&&L.steps[S.idx].quiz&&!store.solved[L.id+":"+S.idx]&&!S.quiz){S.peek=null;S.quiz={sel:null,msg:"",tries:0};renderLesson();return}
-  if(i!==S.idx)beep("move");S.quiz=null;S.peek=null;S.idx=i;renderLesson()}
+  if(i!==S.idx){const st2=L.steps[i-1];if(i===S.idx+1&&st2&&st2.t==="m")moveSound(st2.san);else if(i<S.idx)beep("move")}S.quiz=null;S.peek=null;S.idx=i;renderLesson()}
 function tapQuiz(sq,ctx){
   const q=ctx.q,ans=ctx.ans,{m,turn}=parse(ctx.fen),p=m[sq],own=p&&((p===p.toUpperCase())===(turn==="w"));
   const pick=x=>{q.sel=x;q.dots=legal(ctx.fen,x);q.msg=q.dots&&!q.dots.length?"That piece has no legal moves.":""};
@@ -780,7 +799,8 @@ function resumeGame(){const cg=store.curGame;if(!cg)return openPlay();G={mode:cg
 function openGame(){$("g-h").textContent=G.mode==="local"?"Same-phone game":G.mode==="online"?"vs @"+(G.opp||"…"):"vs "+botOf(G.bot).name;
   $("g-sub").textContent=G.mode==="local"?"Pass the phone after each move":G.mode==="online"?`You play ${G.you==="w"?"White":"Black"} · game ${G.id}`:`You play ${G.you==="w"?"White":"Black"}`;
   S.flip=G.mode==="local"?false:G.you==="b";$("g-over").hidden=true;$("g-resign-ask").hidden=true;
-  const ctl=G.mode==="online"?[["g-flip","⇅"],["g-draw","Offer draw"],["g-share","Invite"],["g-resign","Resign"]]:G.mode==="local"?[["g-flip","⇅"],["g-undo","Undo"],["g-pflip",""],["g-resign","Resign"]]:[["g-flip","⇅"],["g-undo","Takeback"],["g-hint","Hint"],["g-resign","Resign"]];
+  const ctl=G.mode==="online"?[["g-flip","⇅"],["g-draw","Offer draw"],["g-share","Invite"],["g-resign","Resign"]]:G.mode==="local"?[["g-flip","⇅"],["g-undo","Undo"],["g-pflip",""],["g-resign","Resign"]]:[["g-flip","⇅"],["g-hint","Hint"],["g-resign","Resign"]];
+  $("g-ctl").style.gridTemplateColumns=`repeat(${ctl.length},minmax(0,1fr))`;G.view=null;
   $("g-ctl").innerHTML=ctl.map(([id,l])=>`<button id="${id}" ${id==="g-flip"?'aria-label="Flip board"':'style="font-size:13.5px"'}>${l}</button>`).join("");
   show("game");renderGame()}
 function gStrips(fen){let {capW,capB,diff}=material(fen);
@@ -789,14 +809,17 @@ function gStrips(fen){let {capW,capB,diff}=material(fen);
     return `<span class="side"><span class="sw" style="background:${white?"#fbf8f2":"#161616"}"></span>${esc(sideName(G,c))}${turn}</span><span><span class="caps">${caps}</span>${adv>0?`<span class="adv">+${adv}</span>`:""}</span>`};
   $("g-top").innerHTML=row(S.flip);$("g-bot").innerHTML=row(!S.flip)}
 const myTurn=()=>G.mode==="local"||G.ch.turn()===G.you;
-function renderGame(){const fen=G.ch.fen(),last=G.uci[G.uci.length-1];
+function fenAt(k){const c=new Chess();for(const u of G.uci.slice(0,k))c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});return c.fen()}
+function renderGame(){if(G.view!=null&&G.view>=G.uci.length)G.view=null;const vw=G.view!=null;
+  const fen=vw?fenAt(G.view):G.ch.fen(),last=vw?G.uci[G.view-1]:G.uci[G.uci.length-1];
   const waiting=G.mode==="online"&&G.status==="waiting";
-  const o={flip:S.flip,input:!G.over&&!G.think&&!waiting&&myTurn(),sel:G.sel,dots:G.dots,last:last?[last.slice(0,2),last.slice(2,4)]:[]};
-  if(G.hint)o.arrows=[G.hint];
-  if(G.ch.in_check()){const {m}=parse(fen);const k=Object.keys(m).find(s=>m[s]===(G.ch.turn()==="w"?"K":"k"));o.hl=[k]}
+  const o={flip:S.flip,input:!vw&&!G.over&&!G.think&&!waiting&&myTurn(),sel:vw?null:G.sel,dots:vw?null:G.dots,last:last?[last.slice(0,2),last.slice(2,4)]:[]};
+  if(G.hint&&!vw)o.arrows=[G.hint];
+  if(!vw&&G.ch.in_check()){const {m}=parse(fen);const k=Object.keys(m).find(s=>m[s]===(G.ch.turn()==="w"?"K":"k"));o.hl=[k]}
   draw($("g-board"),fen,o);gStrips(fen);
-  const st=$("g-stat");
-  if(G.promo)st.innerHTML=`<span>Promote to</span><span class="promo">${["q","r","n","b"].map(p=>`<button data-promo="${p}" aria-label="${NAMES[p]}">${vs(GL[p])}</button>`).join("")}</span>`;
+  const st=$("g-stat");st.classList.toggle("viewing",vw);
+  if(vw)st.innerHTML=`<span>Viewing ${G.view===0?"the start position":"move "+Math.ceil(G.view/2)+(G.view%2?".":"…")+" "+esc(G.ch.history()[G.view-1])} · ${G.uci.length-G.view} move${G.uci.length-G.view===1?"":"s"} ago. Past moves can't be changed — press ⏭ to return.</span>`;
+  else if(G.promo)st.innerHTML=`<span>Promote to</span><span class="promo">${["q","r","n","b"].map(p=>`<button data-promo="${p}" aria-label="${NAMES[p]}">${vs(GL[p])}</button>`).join("")}</span>`;
   else if(G.over)st.innerHTML=`<b>${esc(G.over.res)}</b><span class="mute">· ${esc(G.over.why)}</span>`;
   else if(waiting)st.innerHTML=`<span class="spin"></span><span>Waiting for ${G.inviteName?"@"+esc(G.inviteName):"your friend"} to join · code <b>${esc(G.id)}</b></span>`;
   else if(G.drawOffer&&G.drawOffer!==(ME&&ME.uid))st.innerHTML=`<span>@${esc(G.opp)} offers a draw</span><span class="promo"><button class="chip" id="g-draw-yes" style="width:auto">Accept</button><button class="chip" id="g-draw-no" style="width:auto">Decline</button></span>`;
@@ -804,15 +827,17 @@ function renderGame(){const fen=G.ch.fen(),last=G.uci[G.uci.length-1];
   else if(G.mode==="local")st.innerHTML=`<span>${G.ch.in_check()?"<b style='color:var(--acc2)'>Check!</b> ":""}<b>${G.ch.turn()==="w"?"White":"Black"}</b> to move</span>`;
   else if(!myTurn())st.innerHTML=`<span class="spin"></span><span>Waiting for @${esc(G.opp)} to move…${G.drawOffer?" (draw offered)":""}</span>`;
   else st.innerHTML=`<span>${G.ch.in_check()?"<b style='color:var(--acc2)'>Check!</b> ":""}Your move${G.hint?" — the arrow shows the engine's suggestion":""}</span>`;
-  const h=G.ch.history();$("g-moves").innerHTML=h.map((s,i)=>(i%2?"":`<span>${i/2+1}.</span>`)+`<b>${esc(s)}</b>`).join(" ");const gm=$("g-moves");gm.scrollLeft=gm.scrollWidth;
+  const h=G.ch.history(),curPly=vw?G.view:h.length;$("g-moves").innerHTML=h.map((s,i)=>(i%2?"":`<span>${i/2+1}.</span>`)+`<button data-gv="${i+1}" class="${i+1===curPly?"cur":""}">${esc(s)}</button>`).join(" ");
+  const gm=$("g-moves"),cb=gm.querySelector(".cur");if(cb)gm.scrollLeft=cb.offsetLeft-gm.clientWidth/2;else gm.scrollLeft=gm.scrollWidth;
+  $("g-first").disabled=$("g-prev").disabled=curPly===0;$("g-next").disabled=$("g-live").disabled=!vw;
   const dis=(id,v)=>{const b=$(id);if(b)b.disabled=v};
   dis("g-undo",G.think||!!G.over||!G.uci.length||(G.mode==="bot"&&G.uci.length<2&&G.you==="w"));
   dis("g-hint",G.think||!!G.over||!myTurn());dis("g-resign",!!G.over||waiting);dis("g-draw",!!G.over||waiting||!!G.drawOffer);
   if($("g-share"))$("g-share").hidden=!waiting,$("g-share").textContent="Share code";
   if($("g-pflip"))$("g-pflip").textContent=store.set.passflip?"Auto-flip on":"Auto-flip off";
   snap()}
-function gApply(u){G.ch.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});G.uci.push(u);
-  if(G.mode!=="online"){store.curGame={mode:G.mode,bot:G.bot,you:G.you,uci:G.uci.slice(),takebacks:G.takebacks};save()}beep("move")}
+function gApply(u){const mv=G.ch.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});G.uci.push(u);
+  if(G.mode!=="online"){store.curGame={mode:G.mode,bot:G.bot,you:G.you,uci:G.uci.slice(),takebacks:G.takebacks};save()}moveSound(mv&&mv.san)}
 function overState(){const c=G.ch;
   if(c.in_checkmate()){const winner=c.turn()==="w"?"b":"w";return{winner,why:"Checkmate"}}
   if(c.in_stalemate())return{winner:null,why:"Stalemate"};
@@ -832,7 +857,7 @@ async function botMove(){if(G.over)return;G.think=true;G.hint=null;renderGame();
   else{const r=await ask(fen,{skill:b.skill,depth:b.depth,movetime:b.movetime});u=r.best}
   const wait=Math.max(0,450-(Date.now()-t0));await new Promise(r=>setTimeout(r,wait));
   if(G!==me||G.over)return;G.think=false;if(!u){checkOver();return}gApply(u);if(!checkOver())renderGame()}
-function tapGame(sq){if(G.over||G.think||G.promo||!myTurn()||(G.mode==="online"&&G.status!=="active"))return;
+function tapGame(sq){if(G.view!=null){toast("You're looking at an earlier position. Press ⏭ to return to the game.");return}if(G.over||G.think||G.promo||!myTurn()||(G.mode==="online"&&G.status!=="active"))return;
   const side=G.ch.turn(),{m}=parse(G.ch.fen()),p=m[sq],own=p&&((p===p.toUpperCase())===(side==="w"));
   if(own&&sq!==G.sel){G.sel=sq;G.dots=G.ch.moves({square:sq,verbose:true}).map(x=>x.to);renderGame();return}
   if(sq===G.sel){G.sel=G.dots=null;renderGame();return}
@@ -874,7 +899,7 @@ function openOnline(id){if(gameUnsub)gameUnsub();G={mode:"online",id,you:null,uc
   let first=true;
   gameUnsub=B.watchMatch(id,m=>{if(!G||G.id!==id)return;if(!m){toast("That game was cancelled.");gameUnsub&&gameUnsub();openPlay();return}
     G.you=m.white===ME.uid?"w":"b";G.opp=(G.you==="w"?m.bName:m.wName)||m.inviteName;G.status=m.status;G.inviteName=m.inviteName;G.drawOffer=m.drawOffer;
-    if(m.uci.length>G.uci.length){for(const u of m.uci.slice(G.uci.length)){G.ch.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});G.uci.push(u)}if(!first)beep("move")}
+    if(m.uci.length>G.uci.length){for(const u of m.uci.slice(G.uci.length)){G.ch.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});G.uci.push(u)}if(!first)moveSound(G.ch.history().slice(-1)[0])}
     else if(m.uci.length<G.uci.length&&!G.think){G.ch=new Chess();G.uci=[];for(const u of m.uci){G.ch.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});G.uci.push(u)}}
     if(first){first=false;openGame()}else{$("g-h").textContent="vs @"+(G.opp||"…");}
     if(m.status==="over"&&!G.over){const w=m.result==="1-0"?"w":m.result==="0-1"?"b":null;finishGame(resultFor(w,m.why||"Game over"))}
@@ -1000,6 +1025,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.acc){(async()=>{try{await B.joinMatch(t.dataset.acc,ME.uid,UNAME);openOnline(t.dataset.acc)}catch(e){toast("That challenge is no longer available.")}})();return}
   if(t.dataset.dec){B.updateMatch(t.dataset.dec,{status:"declined"}).catch(()=>toast("Couldn't decline right now."));return}
   if(t.dataset.cancel){B.deleteMatch(t.dataset.cancel).catch(()=>toast("Couldn't cancel right now."));return}
+  if(t.dataset.gv&&G){const k=+t.dataset.gv;G.view=k>=G.uci.length?null:k;moveSound(G.ch.history()[k-1]);renderGame();return}
   if(t.dataset.bot){store.play.bot=t.dataset.bot;save();openPlay();return}
   if(t.dataset.col){store.play.col=t.dataset.col;save();openPlay();return}
   if(t.dataset.rev){openReview(+t.dataset.rev);return}
@@ -1038,6 +1064,10 @@ document.addEventListener("click",e=>{
     case"mode-online":if(!needAccount())openFriends();break;
     case"play-resume":resumeGame();break;
     case"g-back":if(gameUnsub&&G&&G.mode==="online"&&!G.over){}openPlay();break;
+    case"g-first":G.view=0;beep("move");renderGame();break;
+    case"g-prev":{const c=G.view!=null?G.view:G.uci.length;G.view=Math.max(0,c-1);beep("move");renderGame();break}
+    case"g-next":{const n=(G.view??G.uci.length)+1;G.view=n>=G.uci.length?null:n;moveSound(G.ch.history()[n-1]);renderGame();break}
+    case"g-live":G.view=null;beep("move");renderGame();break;
     case"g-flip":S.flip=!S.flip;renderGame();break;
     case"g-pflip":store.set.passflip=!store.set.passflip;save();renderGame();break;
     case"g-hint":if(G&&!G.think){G.think=true;renderGame();ask(G.ch.fen(),{skill:20,depth:12}).then(r=>{G.think=false;G.hint=r.best;renderGame()})}break;
@@ -1056,7 +1086,7 @@ document.addEventListener("click",e=>{
     case"r-back":RV=null;openPlay();break;
     case"r-flip":S.flip=!S.flip;renderReview();break;
     case"r-prev":RV.idx=Math.max(0,RV.idx-1);renderReview();break;
-    case"r-next":RV.idx=Math.min(RV.sans.length,RV.idx+1);beep("move");renderReview();break;
+    case"r-next":RV.idx=Math.min(RV.sans.length,RV.idx+1);moveSound(RV.sans[RV.idx-1]);renderReview();break;
     case"r-key":nextKey();break;
     case"fr-send":challenge(true);break;
     case"fr-open":challenge(false);break;
@@ -1077,7 +1107,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.set;if(k){store.set[k]=e.target.checked;save();if(k==="coords")renderSettings()}});
 document.addEventListener("input",e=>{if(e.target.id==="un-input"){checkName();return}if(e.target.id==="pf-input"){store.name=e.target.value.trim().slice(0,24);save();$("pf-name").textContent=store.name||"Player";$("ava").textContent=(store.name?store.name.split(/\s+/).map(w=>w[0]).join("").slice(0,2):"G").toUpperCase()}});
-document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="fr-code"){joinCode(e.target.value);return}if(e.key==="Enter"&&e.target.id==="fr-user"){challenge(true);return}if(e.key==="Enter"&&e.target.id==="un-input"&&!$("un-save").disabled){saveName();return}if(S.view==="review"&&RV&&RV.mv){if(e.key==="ArrowRight"){RV.idx=Math.min(RV.sans.length,RV.idx+1);renderReview()}else if(e.key==="ArrowLeft"){RV.idx=Math.max(0,RV.idx-1);renderReview()}return}if(S.view!=="lesson"||e.target.closest("input"))return;
+document.addEventListener("keydown",e=>{if(S.view==="game"&&G&&!e.target.closest("input")&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();$(e.key==="ArrowLeft"?"g-prev":"g-next").click();return}if(e.key==="Enter"&&e.target.id==="fr-code"){joinCode(e.target.value);return}if(e.key==="Enter"&&e.target.id==="fr-user"){challenge(true);return}if(e.key==="Enter"&&e.target.id==="un-input"&&!$("un-save").disabled){saveName();return}if(S.view==="review"&&RV&&RV.mv){if(e.key==="ArrowRight"){RV.idx=Math.min(RV.sans.length,RV.idx+1);renderReview()}else if(e.key==="ArrowLeft"){RV.idx=Math.max(0,RV.idx-1);renderReview()}return}if(S.view!=="lesson"||e.target.closest("input"))return;
   if(e.key==="ArrowRight"){e.preventDefault();go(S.idx+1,true)}else if(e.key==="ArrowLeft"){e.preventDefault();if(S.quiz){S.quiz=null;renderLesson()}else go(S.idx-1)}else if(e.key==="Escape")$("moves-sheet").hidden=true});
 $("moves-sheet").addEventListener("click",e=>{if(e.target.id==="moves-sheet")e.target.hidden=true});
 
